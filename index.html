@@ -850,7 +850,7 @@ function renderHolder(){
     ${d.selbstbedienung && d.aktiv && d.freigegeben!==false ? `<button class="btn primary wide" data-act="hscan" style="min-height:64px;font-size:19px;gap:10px"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Getränk nehmen – Code am Getränkestand scannen</button>` : ''}
     <h3>Verlauf</h3>${histHTML(d.verlauf||[])}
     ${(d.getraenke||[]).length ? `<details class="panel"><summary>Preise</summary><div class="list" style="margin-top:10px">${d.getraenke.map(g=>`<div class="spread"><span>${esc(g.name)}</span><b class="num">${eur(g.preis)}</b></div>`).join('')}</div></details>`
-      : `<p class="muted" style="margin:0;text-align:center">Zeig den QR-Code an der Getränkeausgabe. Pro Getränk werden ${eur(d.preis)} abgebucht.</p>`}
+      : ''}
     ${!d.aktiv?`<div class="notice"><b>Diese Karte ist gesperrt.</b> Bitte wende dich an die Getränkekasse.</div>`:''}
     ${low?`<div class="notice">Dein Guthaben reicht für kein Getränk mehr. Lade die Karte an der Kasse auf.</div>`:''}
     <button class="btn" data-act="holder-refresh">Guthaben aktualisieren</button>
