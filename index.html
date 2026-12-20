@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Getränkekarte">
+<title>Getränkekarten LZ Kleve</title>
+<script>(function(){ /* Karten-Links: eigener Name "Getränkekarte" beim Hinzufügen zum Startbildschirm */
+  var karte=/[?&]k=/.test(location.search);
+  var l=document.createElement('link'); l.rel='manifest'; l.href=karte?'manifest-karte.webmanifest':'manifest.webmanifest'; document.head.appendChild(l);
+  var m=document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(m) m.content=karte?'Getränkekarte':'Getränkekasse';
+  if(karte) document.title='Getränkekarte';
+})();</script>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" id="touchIcon" href="apple-touch-icon.png">
+<link rel="icon" id="favIcon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<style>
+:root{
+  --bg:#F8FAF8; --surface:#FFFFFF; --sunk:#EFF3F0; --ink:#16201C; --muted:#5B6862; --line:#DDE3DF;
+  --head:#FFFFFF; --head-line:#D3DAD5;
+  --primary:#1F5C4A; --on-primary:#FFFFFF; --amber:#F2B705; --on-amber:#1A1600;
+  --pos:#1D7A42; --neg:#B3261E; --warn-bg:#FFF4CC;
+  --card-bg:#000000; --card-ink:#EEF3F0; --card-muted:#A9B8B1;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:12px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#212C28; --surface:#2B3833; --sunk:#26322E; --ink:#E9EFEB; --muted:#A3B0AA; --line:#3A4843;
+  --head:#172019; --head-line:#2A3631;
+  --primary:#5DBE98; --on-primary:#06231A; --pos:#5CCB85; --neg:#FF8A80; --warn-bg:#4A3E14;
+  --card-bg:#000000; color-scheme:dark }}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+body.noTabs{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--head)}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+img{max-width:100%}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head);border-bottom:1px solid var(--head-line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.badge{width:36px;height:36px;border-radius:8px;background:var(--amber);color:var(--on-amber);display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:13px;letter-spacing:.04em;flex:none}
+.brand{display:flex;flex-direction:column;min-width:0}
+.brand b{font-family:var(--f-display);font-size:21px;letter-spacing:.02em;line-height:1.1}
+.brand span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.role{margin-left:auto;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.myCard{min-height:38px;padding:6px 12px;font-size:14px;flex:none}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pos);margin-right:6px;vertical-align:middle;box-shadow:0 0 0 3px color-mix(in srgb,var(--pos) 22%,transparent)}
+.online{font-size:12px;color:var(--pos);font-weight:600;white-space:nowrap}
+#onlineLbl{margin-left:auto;flex:none}
+header.top .brand{flex:1 1 auto}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding-block:16px 24px}
+.view{display:flex;flex-direction:column;gap:16px}
+h2{font-family:var(--f-display);font-size:26px;margin:0;letter-spacing:.01em}
+h3{font-family:var(--f-display);font-size:19px;margin:0;letter-spacing:.02em}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.notice{background:var(--warn-bg);border-radius:var(--r);padding:12px 14px;font-size:15px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-decoration:none;color:inherit}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.amber{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.btn.danger{color:var(--neg);border-color:var(--neg);background:transparent}
+.btn.wide{width:100%}
+.btn.link{border:0;background:none;color:var(--muted);text-decoration:underline;min-height:0;padding:6px}
+.btn:disabled{opacity:.5;cursor:default}
+.balance{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.balance > div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.balance .main{grid-column:1/-1}
+.balance .big{font-family:var(--f-mono);font-size:32px;font-weight:600;font-variant-numeric:tabular-nums}
+.balance .mid{font-family:var(--f-mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.state{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;width:max-content}
+.state.ok{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos)}
+.state.bad{background:color-mix(in srgb,var(--neg) 16%,transparent);color:var(--neg)}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.month{display:flex;justify-content:space-between;padding:8px 16px;background:var(--sunk);font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.item{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;cursor:pointer}
+.list > .item:first-child,.month + .item{border-top:0}
+.item:hover{background:var(--sunk)}
+div.item{cursor:default}
+div.item:hover{background:none}
+.date{font-family:var(--f-mono);font-size:13px;color:var(--muted);line-height:1.2}
+.item .t{min-width:0}
+.item .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t small{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.item .amt{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-weight:600}
+.item .amt small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--muted)}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.dcard{position:relative;background:var(--card-bg);color:var(--card-ink);border-radius:18px;padding:20px 20px 18px;overflow:hidden;display:flex;flex-direction:column;gap:14px;max-width:380px;width:100%;margin:0 auto;box-shadow:0 10px 30px rgb(0 0 0 / .18)}
+.dcard::before{content:"";position:absolute;inset:0 0 auto 0;height:10px;background:repeating-linear-gradient(-45deg,var(--amber) 0 12px,#111 12px 24px)}
+.dcard .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:4px}
+.dcard .kind{font-family:var(--f-display);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--kind,var(--amber))}
+.dcard .logo{max-height:60px;max-width:120px;object-fit:contain;flex:none}
+.dcard .unit{font-size:12px;color:var(--card-muted);margin-top:2px}
+.dcard .name{font-family:var(--f-display);font-size:30px;line-height:1.05;font-weight:700;word-break:break-word}
+.dcard .qr{background:#fff;border-radius:12px;padding:14px;display:grid;place-items:center}
+.dcard .qr canvas{width:100%;max-width:260px;height:auto;image-rendering:pixelated}
+.dcard .ft{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.dcard .code{font-family:var(--f-mono);font-size:18px;letter-spacing:.18em}
+.dcard .bal{font-family:var(--f-mono);font-size:28px;font-weight:600;text-align:right}
+.dcard .sub{font-size:11px;color:var(--card-muted);text-transform:uppercase;letter-spacing:.1em}
+.dcard.off{filter:grayscale(1);opacity:.7}
+.dcard .elrow{display:flex;align-items:center;gap:12px}
+.eltile{flex:none;width:58px;height:58px;border:2px solid var(--kind,var(--amber));border-radius:8px;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;line-height:1;color:var(--card-ink)}
+.eltile i{font-style:normal;font-family:var(--f-mono);font-size:11px;color:var(--card-muted)}
+.eltile b{font-family:var(--f-display);font-size:28px;font-weight:700;text-align:center;margin-bottom:4px}
+.klar{font-weight:400;color:var(--muted)}
+.lock{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.badge img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+.badge.hasLogo{background:transparent}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sw{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.sw.custom{display:grid;place-items:center;background:var(--bg);font-size:20px;position:relative;overflow:hidden}
+.sw.custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.logoRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logoRow img{width:64px;height:64px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:var(--sunk)}
+.cards{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.crow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px 12px;padding:12px 16px;border-top:1px solid var(--line);background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;width:100%}
+.crow:first-child{border-top:0}
+.crow:hover{background:var(--sunk)}
+.crow b{font-weight:600}
+.sent{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;padding:0;flex:none}
+.sent svg{width:20px;height:20px}
+.sent.on{background:var(--pos);border-color:var(--pos);color:#fff}
+.sent.off{border-style:dashed;opacity:.55}
+.sentInfo{display:flex;align-items:center;gap:10px;font-size:14px}
+.crow .meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.crow .meter i{display:block;height:100%;background:var(--primary)}
+.crow .meter i.low{background:var(--neg)}
+.scanbox{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;max-width:100%}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox .aim{position:absolute;inset:18%;border:3px solid var(--amber);border-radius:14px;box-shadow:0 0 0 999px rgb(0 0 0 / .35)}
+.scanbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;border-radius:16px;background:var(--primary);color:var(--on-primary);cursor:pointer;text-align:center;padding:20px;border:0;width:100%}
+.scanbtn b{font-family:var(--f-display);font-size:30px;letter-spacing:.03em}
+.scanbtn svg{width:56px;height:56px}
+.qty{display:flex;gap:6px}
+.qty button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.qty button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.result{border-radius:var(--r);padding:16px;border:2px solid var(--pos);background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.result.err{border-color:var(--neg)}
+.result .big{font-family:var(--f-mono);font-size:28px;font-weight:600}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input,.field select,.inp{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.codeinp{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.15em;font-family:var(--f-mono)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:10px;font-weight:600;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"].in{background:var(--pos);color:#fff}
+.seg button[aria-pressed="true"].out{background:var(--neg);color:#fff}
+.check{display:flex;gap:10px;align-items:flex-start}
+.choice{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);cursor:pointer}
+.opt input{width:22px;height:22px;margin-top:2px;accent-color:var(--primary);flex:none}
+.opt:has(input:checked){border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.opt b{display:block;margin-bottom:2px}
+.opt span{font-size:15px}
+.dcard.wait .qr{display:grid;place-items:center;min-height:200px;color:#555;font-weight:600;text-align:center;padding:24px}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--primary)}
+.photo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.photo img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.receipt{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--sunk)}
+.linkbox{font-family:var(--f-mono);font-size:13px;word-break:break-all;background:var(--sunk);border-radius:8px;padding:8px 10px;user-select:all}
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet .pn > *{flex-shrink:0}
+body.locked{overflow:hidden}
+.sheet .bd{position:absolute;inset:0;background:rgb(0 0 0 / .45)}
+.sheet .pn{position:relative;background:var(--surface);width:100%;max-width:720px;max-height:92%;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+details.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.group > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px;min-height:64px}
+details.group > summary::-webkit-details-marker{display:none}
+details.group > summary span{display:flex;flex-direction:column;gap:2px;min-width:0}
+details.group > summary b{font-family:var(--f-display);font-size:22px;letter-spacing:.01em}
+details.group > summary small{color:var(--muted);font-size:14px}
+details.group > summary::after{content:"";margin-left:auto;flex:none;width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.group[open] > summary::after{transform:rotate(225deg)}
+details.group[open] > summary{border-bottom:1px solid var(--line)}
+.groupBody{padding:12px;background:var(--bg);border-radius:0 0 var(--r) var(--r)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+body.noKasse nav.tabs .in{grid-template-columns:repeat(3,1fr)}
+body.noKasse nav.tabs [data-tab="kasse"]{display:none}
+nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:10px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current="page"]{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-weight:500;max-width:calc(100% - 32px)}
+details summary{cursor:pointer;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.sheet .pn{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+@media (max-width:400px){.grid2{grid-template-columns:1fr}.balance .big{font-size:28px}}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg3 button{border:0;background:var(--bg);padding:10px 6px;font-weight:600;cursor:pointer;min-height:44px;line-height:1.2}
+.seg3 button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-weight:600;cursor:pointer;min-height:36px}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.report{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:16px}
+.report h2{font-size:24px}
+.rgrid{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-variant-numeric:tabular-nums}
+.rgrid .num{text-align:right}
+.rgrid .tot{font-weight:700;border-top:1px solid var(--ink);padding-top:4px}
+.rgrid .sec{grid-column:1/-1;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin-top:8px}
+.tscroll{overflow-x:auto}
+.rtable{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+.rtable th,.rtable td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+.rtable th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rtable td.n{text-align:right;font-family:var(--f-mono);white-space:nowrap}
+.rfoot{font-size:12px;color:var(--muted)}
+footer.copy a{color:inherit;display:inline-block;padding:6px 4px}
+footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:1.5;color:var(--muted);text-wrap:balance}
+.zapf{display:flex;flex-direction:column;gap:14px}
+.zapf .who{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.zapf .who .bal{margin-left:auto;text-align:right;font-family:var(--f-mono);font-size:20px;font-weight:600}
+.zapf .qtyBig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.zapf .qtyBig button{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-size:20px;font-weight:700;cursor:pointer}
+.zapf .qtyBig button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zapf .go{min-height:72px;font-size:22px;font-family:var(--f-display);letter-spacing:.03em}
+.zapf .done{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--surface);border:2px solid var(--pos);border-radius:16px;padding:24px 16px}
+.zapf .done .ok{width:72px;height:72px;border-radius:50%;background:var(--pos);color:#fff;display:grid;place-items:center}
+.zapf .done .ok svg{width:42px;height:42px}
+.zapf .done .big{font-family:var(--f-mono);font-size:32px;font-weight:600}
+.grund{display:flex;flex-direction:column;gap:6px}
+.grund .chips button{min-height:32px;padding:4px 10px;font-size:14px}
+.plog .item{grid-template-columns:64px 1fr auto}
+.zseg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.zseg button{border:0;background:var(--bg);padding:10px;font-weight:600;cursor:pointer;min-height:44px}
+.zseg button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.chip.pp{color:#0070BA;border-color:#0070BA}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch input{width:52px;height:30px;accent-color:var(--primary)}
+.poster{background:#fff;color:#000;border:1px solid var(--line);border-radius:16px;padding:28px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:560px;margin:0 auto}
+.poster .stripe{align-self:stretch;height:14px;border-radius:4px;background:#F2B705 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%23F2B705'/%3E%3Cpath d='M14 0h14L0 28V14zM28 14v14H14z' fill='%23111'/%3E%3C/svg%3E") repeat-x left center/14px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.poster h1{font-family:var(--f-display);font-size:44px;line-height:1;margin:6px 0 0}
+.poster .sub{font-size:18px;color:#333}
+.poster canvas{width:100%;max-width:360px;height:auto;image-rendering:pixelated}
+.poster ol{text-align:left;font-size:17px;line-height:1.5;margin:0;padding-left:22px;max-width:420px}
+.poster .price{font-family:var(--f-mono);font-size:22px;font-weight:600}
+.poster .logo{max-height:80px;max-width:160px;object-fit:contain}
+.poster .pbody{display:flex;flex-direction:column;align-items:center;gap:14px;align-self:stretch}
+@media print{
+  footer.copy{padding:12px 0 0;font-size:10px}
+  #v-aushang .poster{border:0;max-width:none;padding:0}
+  @page aushang{size:A5 portrait;margin:7mm}
+  body.printPoster main,body.printPoster #v-aushang,body.printPoster #posterBox{max-width:none!important;width:auto;margin:0;padding:0}
+  #poster{page:aushang;break-inside:avoid;width:134mm;height:194mm;box-sizing:border-box;gap:3mm;justify-content:space-between}
+  #poster .stripe{height:6mm;background-size:6mm 6mm}
+  #poster .pbody{gap:4mm}
+  #poster .pbody canvas{width:112mm;max-width:none;height:112mm}
+  #poster h1{font-size:30pt}
+  #poster .label{font-size:10pt}
+  #poster .price{font-size:20pt;white-space:nowrap}
+  body.printPoster footer.copy{display:none}
+  :root{--bg:#fff;--surface:#fff;--sunk:#f2f2f2;--ink:#000;--muted:#444;--line:#bbb;--pos:#000;--neg:#000;color-scheme:light}
+  header.top,nav.tabs,.noprint,.toast,.sheet,body::before{display:none!important}
+  body{background:#fff;padding:0!important;font-size:12px}
+  main{padding:0}
+  .report{border:0;padding:0}
+  .rtable{min-width:0}
+}
+</style>
+</head>
+<body class="noTabs">
+<header class="top"><div class="wrap">
+  <div class="badge" aria-hidden="true">LZ</div>
+  <div class="brand"><b id="brandName">Getränkekasse</b><span id="unitName">Löschzug Kleve</span></div>
+  <div class="role" id="roleLbl"></div>
+  <span class="online" id="onlineLbl" data-tab="mehr" role="button" tabindex="0" style="cursor:pointer" hidden></span>
+  <button class="btn myCard" id="myCardBtn" data-act="my-card" hidden>Meine Karte</button>
+</div></header>
+
+<main class="wrap">
+  <section class="view" id="v-loading"><div class="panel empty">Wird geladen …</div></section>
+
+  <!-- Karteninhaber -->
+  <section class="view" id="v-holder" hidden>
+    <div id="holderCard"></div>
+    <div id="holderInfo" class="stack"></div>
+  </section>
+
+  <!-- Login -->
+  <section class="view" id="v-login" hidden>
+    <h2 id="loginTitle">Admin-Anmeldung</h2>
+    <form class="panel stack" id="loginForm">
+      <div class="field"><label class="label" for="lEmail">E-Mail</label><input id="lEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label class="label" for="lPw">Passwort</label><input id="lPw" type="password" autocomplete="current-password" minlength="6" required></div>
+      <button class="btn primary wide" type="submit" id="lBtn">Anmelden</button>
+      <button class="btn link" type="button" id="lToggle">Noch kein Konto? Konto erstellen</button>
+      <button class="btn link" type="button" id="lForgot">Passwort vergessen?</button>
+      <div id="loginMsg"></div>
+    </form>
+    <button class="btn link" type="button" data-act="to-card" id="backToCard" hidden>Zurück zu meiner Karte</button>
+  </section>
+
+  <!-- Nicht freigeschaltet -->
+  <section class="view" id="v-newpw" hidden>
+    <h2>Neues Passwort festlegen</h2>
+    <form class="panel stack" id="newPwForm">
+      <div class="field"><label class="label" for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" minlength="6" required></div>
+      <button class="btn primary wide" type="submit">Passwort speichern</button>
+      <div id="npwMsg"></div>
+    </form>
+  </section>
+
+  <section class="view" id="v-noadmin" hidden>
+    <h2>Noch nicht freigeschaltet</h2>
+    <div class="notice">Du bist als <b id="naEmail"></b> angemeldet. Ein Admin muss diese E-Mail unter „Mehr → Admins“ eintragen, dann hast du Zugriff.</div>
+    <div class="row"><button class="btn primary" data-act="recheck">Erneut prüfen</button><button class="btn" data-act="logout">Abmelden</button></div>
+  </section>
+
+  <!-- Kasse -->
+  <section class="view" id="v-kasse" hidden>
+    <div class="spread"><h2>Kassenbuch</h2><button class="btn primary" data-act="new-entry">+ Buchung</button></div>
+    <div id="kasseSummary"></div>
+    <div id="kasseList"></div>
+  </section>
+
+  <!-- Karten -->
+  <section class="view" id="v-karten" hidden>
+    <div class="spread"><h2>Getränkekarten</h2><button class="btn primary" data-act="new-card">+ Neue Karte</button></div>
+    <div id="kartenSummary"></div>
+    <div id="todoBox"></div>
+    <button class="btn wide" data-act="el-overview">Decknamen-Übersicht – wer hat welches Element?</button>
+    <div class="field"><label class="label" for="cardSearch">Suchen</label><input id="cardSearch" type="search" placeholder="Name, Element oder Code"></div>
+    <div id="kartenList"></div>
+    <div class="spread"><h3>Letzte Abbuchungen</h3><span class="muted" style="font-size:13px">Antippen zum Stornieren</span></div>
+    <div id="buchList"></div>
+  </section>
+
+  <!-- Scannen -->
+  <section class="view" id="v-scan" hidden>
+    <h2>Karte scannen</h2>
+    <div class="spread"><span class="muted">Pro Getränk: <b class="num" id="preisLbl">1,50 €</b></span>
+      <div class="qty" role="group" aria-label="Anzahl Getränke" id="qty"></div></div>
+    <div id="scanResult"></div>
+    <div class="scanbox" id="scanBox" hidden><video id="video" playsinline muted></video><div class="aim"></div></div>
+    <button class="scanbtn" id="camBtn" data-act="cam-start">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4"/></svg>
+      <b>Scanner starten</b><span>Kamera auf den QR-Code halten</span>
+    </button>
+    <button class="btn wide" id="camStop" data-act="cam-stop" hidden>Scanner stoppen</button>
+    <div class="panel stack">
+      <label class="label" for="manualCode">Code von Hand eingeben</label>
+      <div class="row"><input id="manualCode" class="inp codeinp" placeholder="z. B. K7Q3XM" autocomplete="off"><button class="btn" data-act="manual-book">Abbuchen</button></div>
+      <label class="btn link" for="scanInput" style="align-self:flex-start">Kamera geht nicht? Foto vom Code machen</label>
+      <input id="scanInput" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="panel stack">
+      <h3>QR-Code für den Getränkestand</h3>
+      <p class="muted" style="margin:0">Aushang weg? Hier den Code zeigen – die Leute scannen ihn direkt von deinem Bildschirm. Abgebucht wird dabei von <b>deren</b> Karte, nicht von deiner.</p>
+      <button class="btn primary" data-act="zapf-qr">QR-Code anzeigen</button>
+    </div>
+  </section>
+
+  <!-- Bericht -->
+  <section class="view" id="v-bericht" hidden>
+    <div class="spread noprint"><h2>Bericht</h2><button class="btn" data-tab="mehr">Zurück</button></div>
+    <div class="panel stack noprint">
+      <span class="label">Zeitraum</span>
+      <div class="chips" id="rPresets"></div>
+      <div class="grid2"><div class="field"><label class="label" for="rVon">Von</label><input id="rVon" type="date"></div><div class="field"><label class="label" for="rBis">Bis</label><input id="rBis" type="date"></div></div>
+      <button class="btn primary" data-act="print">Drucken / als PDF speichern</button>
+    </div>
+    <div id="berichtOut"></div>
+  </section>
+
+  <!-- Protokoll -->
+  <section class="view" id="v-protokoll" hidden>
+    <div class="spread"><h2>Löschprotokoll</h2><button class="btn" data-tab="mehr">Zurück</button></div>
+    <p class="muted" style="margin:0">Jede Löschung wird von der Datenbank automatisch festgehalten. Einträge können nicht geändert oder gelöscht werden.</p>
+    <div class="row"><button class="btn" data-act="plog-reload">Aktualisieren</button><button class="btn" data-act="csv-protokoll">Als CSV exportieren</button></div>
+    <div id="plogOut"></div>
+  </section>
+
+  <!-- Mehr -->
+  <section class="view" id="v-zapf" hidden><div class="zapf" id="zapfBox"></div></section>
+
+  <section class="view" id="v-aushang" hidden>
+    <div class="spread noprint"><h2>Aushang Selbstbedienung</h2><button class="btn" data-tab="mehr">Zurück</button></div>
+    <div class="row noprint"><button class="btn primary" data-act="poster-print">Drucken</button><button class="btn" data-act="poster-png">Als Bild speichern</button></div>
+    <div id="posterBox"></div>
+  </section>
+
+  <section class="view" id="v-mehr" hidden>
+    <h2>Mehr</h2>
+    <details class="group" id="grp-admin" data-grp="admin">
+      <summary><span><b>Admin</b><small>Admins anlegen, App-Link verschicken, Aussehen der Karte</small></span></summary>
+      <div class="stack groupBody">
+    <div class="panel stack">
+      <h3>Admins</h3>
+      <p class="muted" style="margin:0">Wer hier steht, kann sich mit dieser E-Mail ein Konto erstellen und hat dann vollen Zugriff.</p>
+      <div id="adminList" class="stack"></div>
+      <form class="row" id="adminForm"><input id="adminEmail" class="inp" style="flex:1;min-width:0" type="email" placeholder="E-Mail" required><button class="btn" type="submit">Hinzufügen</button></form>
+    </div>
+    <div class="panel stack">
+      <h3>App-Link verschicken</h3>
+      <p class="muted" style="margin:0">Für neue Admins oder andere Geräte. Karteninhaber brauchen diesen Link nicht – sie bekommen ihren persönlichen Karten-Link.</p>
+      <div class="linkbox" id="appLink"></div>
+      <div class="row"><button class="btn primary" data-act="app-share" id="appShareBtn">Link teilen (WhatsApp …)</button><button class="btn" data-act="app-copy">Einladung kopieren</button><button class="btn" data-act="app-copy-link">Nur Link kopieren</button></div>
+    </div>
+    <details class="panel" id="lookPanel">
+      <summary><h3 style="display:inline">Aussehen der Karte</h3> <span class="muted" style="font-weight:400">– Logo und Farben</span></summary>
+      <div class="stack" style="margin-top:14px">
+      <div class="field"><span class="label">Logo</span>
+        <div class="logoRow"><img id="lookLogoPrev" alt="" hidden><label class="btn" for="lookLogo">Logo auswählen</label><input id="lookLogo" type="file" accept="image/*" hidden><button class="btn danger" type="button" id="lookLogoDel" hidden>Logo entfernen</button></div>
+        <small class="muted">Am besten PNG mit durchsichtigem Hintergrund. Erscheint auf jeder Karte, in der App und als Symbol auf dem Handy.</small></div>
+      <div class="field"><span class="label">Kartenfarbe</span><div class="swatches" id="swFarbe"></div></div>
+      <div class="field"><span class="label">Akzentfarbe (Streifen und Schrift)</span><div class="swatches" id="swAkzent"></div></div>
+      <span class="label">Vorschau</span>
+      <div id="lookPreview"></div>
+      <button class="btn primary" type="button" id="lookSave">Aussehen speichern</button>
+          </div>
+    </details>
+      </div>
+    </details>
+    <details class="group" id="grp-karte" data-grp="karte">
+      <summary><span><b>Karte</b><small>Name der Einheit, Beträge, Selbstbedienung per QR-Code</small></span></summary>
+      <div class="stack groupBody">
+    <form class="panel stack" id="cfgForm">
+      <h3>Einheit &amp; Beträge</h3>
+      <div class="field"><label class="label" for="cfgEinheit">Name der Einheit</label><input id="cfgEinheit" maxlength="60"></div>
+      <div class="grid2">
+        <div class="field"><label class="label" for="cfgPreis">Abbuchung pro Getränk (€)</label><input id="cfgPreis" inputmode="decimal" class="num"></div>
+        <div class="field"><label class="label" for="cfgWert">Wert neuer Karten (€)</label><input id="cfgWert" inputmode="decimal" class="num"></div>
+      </div>
+      <button class="btn primary" type="submit">Speichern</button>
+    </form>
+    <div class="panel stack" id="selbstPanel">
+      <h3>Selbstbedienung per QR-Code</h3>
+      <p class="muted" style="margin:0">Ein QR-Code hängt am Getränkestand. Wer ein Getränk nimmt, scannt ihn mit dem eigenen Handy und bestätigt die Abbuchung von seiner Karte. Das Handy muss die Karte kennen, also den persönlichen Link einmal geöffnet haben.</p>
+      <label class="switch"><span><b>Selbstbedienung eingeschaltet</b></span><input type="checkbox" id="selbstOn"></label>
+      <button class="btn primary" data-tab="aushang">QR-Code-Aushang anzeigen &amp; drucken</button>
+    </div>
+      </div>
+    </details>
+    <details class="group" id="grp-kasse" data-grp="kasse">
+      <summary><span><b>Kasse</b><small>Kassenbuch, Bericht, Löschprotokoll, Export</small></span></summary>
+      <div class="stack groupBody">
+    <div class="panel stack">
+      <h3>Kassenbuch</h3>
+      <p class="muted" style="margin:0">Wer nur die Getränkekarten nutzt, kann den Reiter „Kasse“ ausblenden. Kartenverkäufe und Aufladungen werden trotzdem im Hintergrund mitgeschrieben und sind sofort wieder da, wenn du ihn einblendest.</p>
+      <label class="switch"><span><b>Reiter „Kasse“ ausblenden</b><br><span class="muted" style="font-size:14px">gilt für dieses Gerät</span></span><input type="checkbox" id="kasseAusSw"></label>
+    </div>
+    <div class="panel stack">
+      <h3>Bericht</h3>
+      <p class="muted" style="margin:0">Kassenbericht für einen Monat, ein Jahr oder einen freien Zeitraum, mit Anfangs- und Endbestand, Einnahmen und Ausgaben nach Kategorie und allen Buchungen. Zum Ansehen, Drucken oder als PDF.</p>
+      <button class="btn primary" data-tab="bericht">Bericht öffnen</button>
+    </div>
+    <div class="panel stack">
+      <h3>Löschprotokoll</h3>
+      <p class="muted" style="margin:0">Wer hat wann was gelöscht oder storniert – mit Grund.</p>
+      <button class="btn" data-tab="protokoll">Protokoll öffnen</button>
+    </div>
+    <div class="panel stack">
+      <h3>Export</h3>
+      <p class="muted" style="margin:0">Als CSV-Datei zum Öffnen in Excel.</p>
+      <div class="row"><button class="btn" data-act="csv-kasse">Kassenbuch</button><button class="btn" data-act="csv-karten">Kartenbuchungen</button></div>
+    </div>
+      </div>
+    </details>
+    <details class="group" id="grp-app" data-grp="app">
+      <summary><span><b>App</b><small>Datenschutz</small></span></summary>
+      <div class="stack groupBody">
+    <div class="panel stack" id="kryptoPanel"></div>
+    <div class="panel stack">
+      <h3>Datenschutz &amp; Impressum</h3>
+      <p class="muted" style="margin:0">Die Seite mit allen Angaben zum Datenschutz. Sie ist für alle unten in der App verlinkt.</p>
+      <a class="btn" href="datenschutz.html">Datenschutz &amp; Impressum öffnen</a>
+    </div>
+      </div>
+    </details>
+    <div class="panel spread"><span class="muted" id="whoami"></span><button class="btn" data-act="logout">Abmelden</button></div>
+  </section>
+</main>
+<footer class="copy"><div class="wrap">© 2026 Simone Loosen · Konzeption, Softwareentwicklung &amp; Gestaltung<br><a href="datenschutz.html">Datenschutz &amp; Impressum</a></div></footer>
+
+<nav class="tabs" id="tabs" hidden><div class="in">
+  <button data-tab="kasse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h4"/></svg>Kasse</button>
+  <button data-tab="karten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg>Karten</button>
+  <button data-tab="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Scannen</button>
+  <button data-tab="mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mehr</button>
+</div></nav>
+
+<div class="sheet" id="sheet" hidden><div class="bd" data-act="close"></div><div class="pn" id="sheetPanel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const SUPABASE_URL = 'SUPABASE_URL_EINTRAGEN';
+const SUPABASE_KEY = 'SUPABASE_KEY_EINTRAGEN';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true}});
+
+const $ = s => document.querySelector(s);
+const KASSE_KEY='lzKasseAus';
+const kasseAus = (()=>{ try{ return localStorage.getItem(KASSE_KEY)==='1'; }catch(e){ return false; } })();
+const S = { mode:'loading', tab: kasseAus ? 'karten' : 'kasse', kasseAus, session:null, config:{einheit:'Löschzug Kleve', preis:150, wert:1000},
+  kasse:[], karten:[], buch:[], admins:[], qty:1, lastScan:null, holder:null, holderData:null, sheet:null, signup:false, klar:{}, klarCache:{} };
+const ANF = 'Anfangsbestand (Übertrag)';
+const KAT_IN = ['Getränkekarten-Verkauf', ANF,'Barverkauf','Pfandrückgabe','Spende/Zuschuss','Sonstiges'];
+const KAT_OUT = ['Getränkeeinkauf','Pfand','Verbrauchsmaterial','Sonstiges'];
+const BASE = location.origin + location.pathname;
+
+const eur = c => ((c||0)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const toCents = v => { const n = parseFloat(String(v).replace(/\s|€/g,'').replace(',','.')); return isFinite(n) ? Math.round(n*100) : NaN; };
+const centsIn = c => ((c||0)/100).toFixed(2).replace('.',',');
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const fmtDate = iso => { const [y,m,d]=String(iso).split('-'); return d+'.'+m+'.'; };
+const fmtTs = ts => new Date(ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const monthName = ym => { const [y,m]=ym.split('-'); return new Date(+y,+m-1,1).toLocaleDateString('de-DE',{month:'long',year:'numeric'}); };
+const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => { let c; do { c=''; for (const b of crypto.getRandomValues(new Uint8Array(6))) c+=ALPH[b%ALPH.length]; } while (S.karten.some(k=>k.code===c)); return c; };
+const qrText = code => 'LZKARTE:' + code;
+function parseCode(raw){
+  const s = String(raw||'').trim().toUpperCase();
+  const m = s.match(/LZKARTE:([A-Z0-9]{4,12})/) || s.match(/[?&]K=([A-Z0-9]{4,12})/) || s.match(/^([A-Z0-9]{4,12})$/);
+  return m ? m[1] : null;
+}
+const cardLink = k => BASE + '?k=' + k.code + '&t=' + k.token;
+
+/* ---------- Decknamen (Elemente) ---------- */
+const ELEMENTE = 'H Wasserstoff,He Helium,Li Lithium,Be Beryllium,B Bor,C Kohlenstoff,N Stickstoff,O Sauerstoff,F Fluor,Ne Neon,Na Natrium,Mg Magnesium,Al Aluminium,Si Silicium,P Phosphor,S Schwefel,Cl Chlor,Ar Argon,K Kalium,Ca Calcium,Sc Scandium,Ti Titan,V Vanadium,Cr Chrom,Mn Mangan,Fe Eisen,Co Cobalt,Ni Nickel,Cu Kupfer,Zn Zink,Ga Gallium,Ge Germanium,As Arsen,Se Selen,Br Brom,Kr Krypton,Rb Rubidium,Sr Strontium,Y Yttrium,Zr Zirconium,Nb Niob,Mo Molybdän,Tc Technetium,Ru Ruthenium,Rh Rhodium,Pd Palladium,Ag Silber,Cd Cadmium,In Indium,Sn Zinn,Sb Antimon,Te Tellur,I Iod,Xe Xenon,Cs Caesium,Ba Barium,La Lanthan,Ce Cer,Pr Praseodym,Nd Neodym,Pm Promethium,Sm Samarium,Eu Europium,Gd Gadolinium,Tb Terbium,Dy Dysprosium,Ho Holmium,Er Erbium,Tm Thulium,Yb Ytterbium,Lu Lutetium,Hf Hafnium,Ta Tantal,W Wolfram,Re Rhenium,Os Osmium,Ir Iridium,Pt Platin,Au Gold,Hg Quecksilber,Tl Thallium,Pb Blei,Bi Bismut,Po Polonium,At Astat,Rn Radon,Fr Francium,Ra Radium,Ac Actinium,Th Thorium,Pa Protactinium,U Uran,Np Neptunium,Pu Plutonium,Am Americium,Cm Curium,Bk Berkelium,Cf Californium,Es Einsteinium,Fm Fermium,Md Mendelevium,No Nobelium,Lr Lawrencium,Rf Rutherfordium,Db Dubnium,Sg Seaborgium,Bh Bohrium,Hs Hassium,Mt Meitnerium,Ds Darmstadtium,Rg Roentgenium,Cn Copernicium,Nh Nihonium,Fl Flerovium,Mc Moscovium,Lv Livermorium,Ts Tenness,Og Oganesson'
+  .split(',').map((s,i)=>{ const [sym,name]=s.split(' '); return {nr:i+1, sym, name}; });
+const elOf = name => ELEMENTE.find(e=>e.name===name) || null;
+const freeEls = () => ELEMENTE.filter(e=>!S.karten.some(k=>k.name===e.name));
+// Empfohlene Decknamen (Liste der Einheit). Zufällig vergeben werden nur die 30 ohne Radon/Uran – die nur gezielt.
+const EMPFOHLEN = ['Helium','Lithium','Kohlenstoff','Stickstoff','Sauerstoff','Neon','Natrium','Magnesium','Silicium','Phosphor','Schwefel','Argon','Kalium','Calcium','Titan','Chrom','Eisen','Cobalt','Nickel','Kupfer','Zink','Krypton','Silber','Zinn','Iod','Xenon','Wolfram','Platin','Gold','Blei','Radon','Uran'];
+const ZUFALL = EMPFOHLEN.filter(n=>n!=='Radon' && n!=='Uran');
+const pick = f => f[crypto.getRandomValues(new Uint32Array(1))[0] % f.length];
+const randomEl = () => { const all=freeEls(); if (!all.length) return null; const fav=all.filter(e=>ZUFALL.includes(e.name)); return pick(fav.length ? fav : all); };
+const elOptions = (list, sel) => { const o=e=>`<option value="${e.name}" ${e.name===sel?'selected':''}>${e.nr} · ${e.sym} · ${e.name}${e.name==='Radon'||e.name==='Uran'?' (Augenzwinkern)':''}</option>`;
+  const a=list.filter(e=>EMPFOHLEN.includes(e.name)), b=list.filter(e=>!EMPFOHLEN.includes(e.name));
+  return (a.length?`<optgroup label="Empfohlen">${a.map(o).join('')}</optgroup>`:'') + (b.length?`<optgroup label="Weitere Elemente">${b.map(o).join('')}</optgroup>`:''); };
+
+/* ---------- Verschlüsselung der Klarnamen ----------
+   Die echten Namen werden im Browser mit AES-GCM verschlüsselt (Schlüssel aus dem
+   Admin-Passwort per PBKDF2). Supabase speichert nur den Zeichensalat in karten.name_enc
+   und das Element in karten.name. Ohne Passwort kann niemand die Namen lesen. */
+const KR = { key:null };
+const KEYSTORE = 'lzSchluessel:' + SUPABASE_URL;
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = buf => { let s=''; for (const b of new Uint8Array(buf)) s+=String.fromCharCode(b); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function deriveKey(pw, salt, iter){
+  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
+}
+async function encWith(key, text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(text)); return 'v1:'+b64(iv)+':'+b64(ct); }
+async function decWith(key, s){ const [, iv, ct] = String(s).split(':'); return td.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(iv)}, key, unb64(ct))); }
+const enc = text => encWith(KR.key, text);
+const hasKrypto = () => !!(S.config && S.config.krypto && S.config.krypto.salt);
+async function unlock(pw, remember){
+  const kc=S.config.krypto, key=await deriveKey(pw, unb64(kc.salt), kc.iter);
+  try{ if (await decWith(key, kc.check)!=='LZ-OK') throw 0; }catch(e){ return false; }
+  KR.key=key; if (remember) await rememberKey(); await decryptAll(); return true;
+}
+async function setupKrypto(pw, remember){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iter=600000, key=await deriveKey(pw, salt, iter);
+  const krypto={v:1, salt:b64(salt), iter, check: await encWith(key,'LZ-OK'), seit:new Date().toISOString()};
+  await q(sb.from('config').update({krypto}).eq('id',1));
+  S.config.krypto=krypto; KR.key=key; if (remember) await rememberKey();
+}
+async function rememberKey(){ try{ localStorage.setItem(KEYSTORE, b64(await crypto.subtle.exportKey('raw', KR.key))); }catch(e){} }
+async function restoreKey(){
+  if (KR.key || !hasKrypto()) return;
+  try{ const raw=localStorage.getItem(KEYSTORE); if (!raw) return;
+    const key=await crypto.subtle.importKey('raw', unb64(raw), {name:'AES-GCM'}, true, ['encrypt','decrypt']);
+    if (await decWith(key, S.config.krypto.check)==='LZ-OK') KR.key=key; else localStorage.removeItem(KEYSTORE);
+  }catch(e){ try{ localStorage.removeItem(KEYSTORE); }catch(_){} }
+}
+function lockKey(){ KR.key=null; S.klar={}; try{ localStorage.removeItem(KEYSTORE); }catch(e){} }
+async function decryptAll(){
+  if (!KR.key) return; const out={};
+  for (const k of S.karten) if (k.name_enc){ try{ out[k.code] = S.klarCache[k.name_enc] ?? (S.klarCache[k.name_enc] = await decWith(KR.key, k.name_enc)); }catch(e){} }
+  S.klar=out;
+}
+const okName = k => !!(k && k.einwilligung && !k.name_enc);   // Klarname mit Einwilligung, steht bewusst unverschlüsselt in name
+const klar = k => k ? (okName(k) ? k.name : (S.klar[k.code] || (!k.name_enc && !elOf(k.name) ? k.name : null))) : null;  // alte Karten: Klarname steht noch in name
+const legacy = () => S.karten.filter(k=>!okName(k) && !k.name_enc && !elOf(k.name));
+const disp = k => { if (!k) return ''; const c=klar(k); return c && c!==k.name ? c+' ('+k.name+')' : k.name; };
+const LOCK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const OKCHIP = '<span class="chip" title="Klarname mit Einwilligung" style="color:var(--pos);border-color:var(--pos)">Klarname</span>';
+const nameHTML = k => { if (okName(k)) return `<b>${esc(k.name)}</b> ${OKCHIP}`; const c=klar(k); return c && c!==k.name ? `<b>${esc(c)}</b> <span class="klar">${esc(k.name)}</span>` : `<b>${esc(k.name)}</b>${k.name_enc && !c ? ` <span class="lock">${LOCK}</span>`:''}`; };
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const FARBEN = [['#000000','Schwarz'],['#17231F','Dunkelgrün'],['#9E1B1B','Feuerwehrrot'],['#13294B','Nachtblau'],['#3B4046','Anthrazit'],['#FFFFFF','Weiß']];
+const AKZENTE = [['#F2B705','Gelb'],['#F07D00','Orange'],['#D32F2F','Rot'],['#FFFFFF','Weiß'],['#C9CED2','Silber'],['#2E7D32','Grün']];
+function themeOf(src){ src=src||{}; return { farbe: HEX.test(src.farbe||'') && src.farbe.toUpperCase()!=='#17231F' ? src.farbe : '#000000', akzent: HEX.test(src.akzent||'')?src.akzent:'#F2B705', logo: (typeof src.logo==='string' && src.logo.startsWith('data:image/')) ? src.logo : null }; }
+function isLight(hex){ const h=hex.slice(1), r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16); return (0.299*r+0.587*g+0.114*b) > 160; }
+function cardStyle(th){ const L=isLight(th.farbe); return `--card-bg:${th.farbe};--amber:${th.akzent};--card-ink:${L?'#16201C':'#EEF3F0'};--card-muted:${L?'#56625C':'#A9B8B1'};--kind:${L&&isLight(th.akzent)?'#16201C':th.akzent}`; }
+function curTheme(){ return themeOf(S.mode==='holder'||S.mode==='zapf' ? S.holderData : S.config); }
+let brandKey='';
+function applyBrand(){
+  const th=curTheme(), key=th.farbe+th.akzent+(th.logo?th.logo.length+th.logo.slice(-40):'');
+  if (key===brandKey) return; brandKey=key;
+  const b=document.querySelector('.badge'); b.classList.toggle('hasLogo', !!th.logo);
+  b.innerHTML = th.logo ? `<img src="${th.logo}" alt="">` : 'LZ';
+  document.querySelector('meta[name="theme-color"]').content = th.farbe;
+  setIcon(th);
+}
+
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
+function fail(e, what){ console.warn(e); if (/loeschen|protokoll/.test(e&&e.message||'') && /function|schema|relation|exist/i.test(e.message)) return toast('Datenbank-Update fehlt: bitte update-protokoll.sql ausführen.'); if (/permission denied/i.test(e&&e.message||'')) return toast('Löschen ist gesperrt – bitte die neue App-Version laden.'); if (/Löschgrund/.test(e&&e.message||'')) return toast('Bitte einen Löschgrund angeben.'); if (/nicht entfernt werden/.test(e&&e.message||'')) return toast('Dieser Admin kann nicht entfernt werden.'); if (/zahlart/.test(e&&e.message||'') && /column|schema/i.test(e.message)) return toast('Datenbank-Update fehlt: bitte update-zahlart.sql ausführen.'); if (/freigegeben|wahl|karte_entscheidung/.test(e&&e.message||'') && /column|schema|function/i.test(e.message)) return toast('Datenbank-Update fehlt: bitte update-entscheidung.sql ausführen.'); if (/einwilligung/.test(e&&e.message||'') && /column|schema/i.test(e.message)) return toast('Datenbank-Update fehlt: bitte update-einwilligung.sql ausführen.'); if (/name_enc|krypto/.test(e&&e.message||'') && /column|schema/i.test(e.message)) return toast('Datenbank-Update fehlt: bitte update-pseudonyme.sql ausführen.'); if (/bezahlt/.test(e&&e.message||'') && /column|schema/i.test(e.message)) return toast('Datenbank-Update fehlt: bitte update-zahlungen.sql ausführen.'); toast((what||'Speichern')+' fehlgeschlagen' + (e && e.message ? ': '+e.message : '')); }
+async function q(p){ const {data, error} = await p; if (error) throw error; return data; }
+
+/* ---------- Berechnungen ---------- */
+function balances(){ const m={}; for (const b of S.buch) m[b.karte]=(m[b.karte]||0)+(b.typ==='auf'?b.betrag:-b.betrag); return m; }
+function openPay(){ const m={}; for (const b of S.buch) if (b.typ==='auf' && b.bezahlt===false) m[b.karte]=(m[b.karte]||0)+b.betrag; return m; }
+function kasseStats(){ let ein=0,aus=0,anf=0; for (const e of S.kasse){ if(e.typ==='ein'){ if (e.kategorie===ANF) anf+=e.betrag; else ein+=e.betrag; } else aus+=e.betrag; } return {ein,aus,anf,saldo:anf+ein-aus}; }
+
+/* ---------- QR & Karte ---------- */
+function drawQR(canvas, text, px, level){
+  const qr = qrcode(0, level||'M'); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), quiet=2, cell=Math.max(2,Math.floor(px/(n+quiet*2))), size=cell*(n+quiet*2);
+  canvas.width=size; canvas.height=size; const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,size,size); ctx.fillStyle='#000';
+  for (let r=0;r<n;r++) for (let c=0;c<n;c++) if (qr.isDark(r,c)) ctx.fillRect((c+quiet)*cell,(r+quiet)*cell,cell,cell);
+  return {n, quiet, cell, size};
+}
+/* QR für den Getränkestand: höchste Fehlerkorrektur (H) + Abzeichen in der Mitte (ca. 22 % der Breite) */
+let qrLogoImg=null;
+function loadQrLogo(){ if (qrLogoImg) return qrLogoImg; qrLogoImg = new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src='qr-logo.png'; }); return qrLogoImg; }
+async function drawZapfQR(canvas, px, text){
+  const g = drawQR(canvas, text || zapfURL(), px, 'H'), ctx=canvas.getContext('2d');
+  const img = await loadQrLogo(); if (!img) return canvas;
+  const inner = g.n*g.cell, d = Math.round(inner*0.22), cx = canvas.width/2, cy = canvas.height/2;
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(cx, cy, d/2 + g.cell*1.2, 0, Math.PI*2); ctx.fill();
+  ctx.imageSmoothingEnabled=true; ctx.drawImage(img, cx-d/2, cy-d/2, d, d);
+  return canvas;
+}
+function cardHTML(code, name, bal, aktiv=true, einheit, th){
+  th = th || curTheme(); const unit = esc(einheit||S.config.einheit);
+  const el = elOf(name), nm = `<div class="name">${esc(name)}</div>`;
+  return `<div class="dcard ${aktiv?'':'off'}" style="${cardStyle(th)}">
+    <div class="hd"><div><div class="kind">Getränkekarte</div>${el?`<div class="elrow"><div class="eltile"><i>${el.nr}</i><b>${el.sym}</b></div>${nm}</div>`:nm}${th.logo?`<div class="unit">${unit}</div>`:''}</div>${th.logo?`<img class="logo" src="${th.logo}" alt="">`:`<div class="sub" style="text-align:right">${unit}</div>`}</div>
+    <div class="qr"><canvas data-qr="${esc(code)}" aria-label="QR-Code der Karte ${esc(code)}"></canvas></div>
+    <div class="ft"><div><div class="sub">Code</div><div class="code">${esc(code)}</div></div>
+    <div><div class="sub" style="text-align:right">${aktiv?'Guthaben':'Deaktiviert'}</div><div class="bal">${bal==null?'–':eur(bal)}</div></div></div></div>`;
+}
+function paintQRs(root){ root.querySelectorAll('canvas[data-qr]').forEach(c=>drawQR(c, qrText(c.dataset.qr), 520)); }
+const GRUENDE=['Test','Fehlbuchung','Doppelt gebucht','Auf Wunsch der Person','Ausgeschieden'];
+const grundField = (id, vor='') => `<div class="grund"><label class="label" for="${id}">Löschgrund (Pflicht)</label>
+  <div class="chips">${GRUENDE.map(g=>`<button type="button" data-grund="${g}" data-for="${id}" aria-pressed="false">${g}</button>`).join('')}</div>
+  <input id="${id}" class="inp" maxlength="300" placeholder="z. B. Test, Fehlbuchung …" value="${esc(vor)}"></div>`;
+const grundOf = id => { const el=$('#'+id); const v=el?el.value.trim():''; if (!v){ toast('Bitte einen Löschgrund angeben.'); if (el) el.focus(); } return v; };
+document.addEventListener('click', ev=>{ const b=ev.target.closest('[data-grund]'); if (!b) return; const i=$('#'+b.dataset.for); if (i){ i.value=b.dataset.grund; } b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+async function loeschen(bereich, id, grund){
+  const r = await q(sb.rpc('loeschen',{p_bereich:bereich, p_id:String(id), p_grund:grund}));
+  if (r && r.belege && r.belege.length) { try{ await sb.storage.from('belege').remove(r.belege); }catch(e){} }
+  return r;
+}
+const zahlSeg = (id, sel='bar') => `<div class="zseg" role="group" aria-label="Zahlungsart" id="${id}"><button type="button" data-z="bar" aria-pressed="${sel==='bar'}">Bar</button><button type="button" data-z="paypal" aria-pressed="${sel==='paypal'}">PayPal</button></div>`;
+const zahlOf = id => { const b=document.querySelector(`#${id} [aria-pressed="true"]`); return b ? b.dataset.z : 'bar'; };
+const zChip = z => z==='paypal' ? ' <span class="chip pp">PayPal</span>' : '';
+const zName = z => z==='paypal' ? 'PayPal' : 'Bar';
+document.addEventListener('click', ev=>{ const b=ev.target.closest('.zseg button'); if (!b) return; b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+function histHTML(list, adm){
+  return list.length ? `<div class="list">${list.map(b=>`<${adm&&b.id?`button class="item" data-act="storno" data-id="${b.id}" title="Tippen zum Stornieren bzw. Löschen"`:'div class="item"'}><span class="date">${fmtTs(b.created_at).replace(', ','<br>')}</span><span class="t"><b>${b.typ==='auf'?'Aufgeladen':'Getränk'+(b.anzahl>1?' ×'+b.anzahl:'')}</b>${b.selbst||b.von==='Selbstbedienung'?' <span class="chip">selbst</span>':''}${b.typ==='auf'?zChip(b.zahlart):''}</span><span class="amt ${b.typ==='auf'?'pos':'neg'}">${b.typ==='auf'?'+':'−'}${eur(b.betrag)}</span></${adm&&b.id?'button':'div'}>`).join('')}</div>` : '<div class="list"><div class="empty">Noch keine Buchungen.</div></div>';
+}
+function setIcon(th){
+  th = th || themeOf(null);
+  if (!th.logo){ $('#touchIcon').href='apple-touch-icon.png'; $('#favIcon').href='icon-192.png'; return; }
+  const c=document.createElement('canvas'); c.width=c.height=180; const x=c.getContext('2d');
+  x.fillStyle=th.farbe; x.fillRect(0,0,180,180);
+  for (let i=-180;i<360;i+=36){ x.fillStyle=th.akzent; x.beginPath(); x.moveTo(i,0); x.lineTo(i+18,0); x.lineTo(i-6,24); x.lineTo(i-24,24); x.fill(); }
+  const done=()=>{ const url=c.toDataURL('image/png'); $('#touchIcon').href=url; $('#favIcon').href=url; };
+  if (th.logo){ const im=new Image(); im.onload=()=>{ const s=Math.min(120/im.width,120/im.height), w=im.width*s, h=im.height*s; x.drawImage(im,(180-w)/2,(204-h)/2,w,h); done(); }; im.onerror=done; im.src=th.logo; return; }
+  const ink = isLight(th.farbe) ? '#16201C' : '#fff';
+  x.fillStyle=ink; x.fillRect(45,46,90,90); x.fillStyle=th.farbe;
+  [[53,54],[105,54],[53,106]].forEach(([a,b])=>{ x.fillRect(a,b,22,22); x.fillStyle=ink; x.fillRect(a+5,b+5,12,12); x.fillStyle=th.farbe; x.fillRect(a+8,b+8,6,6); });
+  [[85,79],[100,89],[115,104],[90,114],[120,119]].forEach(([a,b])=>x.fillRect(a,b,8,8));
+  x.fillStyle=isLight(th.farbe)&&isLight(th.akzent)?'#16201C':th.akzent; x.font='700 22px "Barlow Condensed", Arial Narrow, sans-serif'; x.textAlign='center'; x.fillText('GETRÄNKE', 90, 166);
+  done();
+}
+
+/* ---------- Ansicht ---------- */
+function show(id){ document.querySelectorAll('main > .view').forEach(v=>v.hidden = v.id!==id); }
+function render(){
+  applyBrand();
+  $('#unitName').textContent = (S.holderData && (S.mode==='holder'||S.mode==='zapf') ? S.holderData.einheit : S.config.einheit) || 'Löschzug Kleve';
+  const admin = S.mode==='admin';
+  $('#tabs').hidden = !admin; document.body.classList.toggle('noTabs', !admin);
+  $('#roleLbl').textContent = admin ? 'Admin' : '';
+  $('#myCardBtn').hidden = !(admin && S.holder);
+  if (typeof renderOnline==='function') renderOnline();
+  const karteSicht = S.mode==='holder' || S.mode==='zapf' || (S.mode==='loading' && /[?&]k=/.test(location.search));
+  $('#brandName').textContent = karteSicht ? 'Getränkekarte' : 'Getränkekasse';
+  document.title = karteSicht ? 'Getränkekarte' : 'Getränkekarten LZ Kleve';
+  document.body.classList.toggle('noKasse', !!S.kasseAus);
+  if (S.kasseAus && S.tab==='kasse') S.tab='karten';
+  if (S.mode==='loading') return show('v-loading');
+  if (S.mode==='zapf'){ renderZapf(); return show('v-zapf'); }
+  if (S.mode==='holder'){ renderHolder(); return show('v-holder'); }
+  if (S.mode==='login'){ $('#backToCard').hidden = !S.holder; return show('v-login'); }
+  if (S.mode==='newpw') return show('v-newpw');
+  if (S.mode==='noadmin'){ $('#naEmail').textContent = S.session?.user?.email||''; return show('v-noadmin'); }
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===(['bericht','aushang','protokoll'].includes(S.tab)?'mehr':S.tab)?'page':'false'));
+  show('v-'+S.tab);
+  renderKasse(); renderKarten(); renderScan(); renderCfg(); if (S.tab==='bericht') renderBericht(); if (S.tab==='aushang') renderPoster(); if (S.tab==='protokoll') renderPlog();
+  if ($('#selbstOn') && document.activeElement!==$('#selbstOn')) $('#selbstOn').checked = !!S.config.selbstbedienung;
+  if ($('#kasseAusSw')) $('#kasseAusSw').checked = !!S.kasseAus;
+  if (S.sheet && S.sheet.kind==='karte') openCard(S.sheet.id);
+}
+
+function choiceHTML(d, mode){
+  // mode: 'erst' (noch nicht entschieden), 'wechsel-klar', 'wechsel-deck'
+  const klarOpt = `<label class="opt"><input type="radio" name="wahl" value="klar"><span><b>Mit meinem Namen</b>Ich bin einverstanden, dass mein Vor- und Nachname auf meiner Getränkekarte steht und von der Getränkekasse des Löschzugs Kleve zur Abrechnung unverschlüsselt gespeichert wird. Ich kann das jederzeit widerrufen.</span></label>`;
+  const deckOpt = `<label class="opt"><input type="radio" name="wahl" value="deck"><span><b>Mit Decknamen</b>Ich möchte einen Decknamen (ein chemisches Element). Mein Name wird nur verschlüsselt gespeichert. ${d.freigegeben?'':'Die Karte wird freigeschaltet, sobald die Getränkekasse den Decknamen vergeben hat.'}</span></label>`;
+  const opts = mode==='wechsel-klar' ? klarOpt : mode==='wechsel-deck' ? deckOpt : klarOpt + deckOpt;
+  const btn = mode==='wechsel-deck' ? 'Einwilligung widerrufen' : mode==='wechsel-klar' ? 'Einwilligung geben' : 'Auswahl bestätigen';
+  return `<form class="choice" id="wahlForm">${opts}
+    <span class="muted" style="font-size:14px">Die Entscheidung ist freiwillig und hat keine Nachteile. Mehr dazu unter <a href="datenschutz.html">Datenschutz</a>.</span>
+    <button class="btn primary wide" type="submit" id="wahlBtn" disabled>${btn}</button><div id="wahlMsg"></div></form>`;
+}
+function bindChoice(){
+  const f=$('#wahlForm'); if (!f) return;
+  f.addEventListener('change', ()=>{ $('#wahlBtn').disabled = !f.querySelector('input[name=wahl]:checked'); });
+  f.onsubmit = async ev=>{
+    ev.preventDefault(); const sel=f.querySelector('input[name=wahl]:checked'); if (!sel) return;
+    const btn=$('#wahlBtn'); btn.disabled=true; btn.textContent='Wird gespeichert …';
+    try{ S.holderData = await q(sb.rpc('karte_entscheidung',{p_code:S.holder.k, p_token:S.holder.t, p_wahl:sel.value})); S.holderAsk=null;
+      toast(sel.value==='klar'?'Danke – deine Einwilligung ist gespeichert':'Danke – deine Wahl ist gespeichert'); render(); scrollTo(0,0); }
+    catch(e){ $('#wahlMsg').innerHTML='<div class="notice">Speichern hat nicht geklappt. Bitte später erneut versuchen.</div>'; btn.disabled=false; btn.textContent='Erneut versuchen'; }
+  };
+}
+function renderHolder(){
+  const d = S.holderData;
+  if (!d){
+    $('#holderCard').innerHTML = `<div class="panel stack"><h2>Karte nicht gefunden</h2><p class="muted" style="margin:0">Der Link ist ungültig oder die Karte wurde gelöscht. Frag bei der Getränkekasse nach einem neuen Link.</p></div>`;
+    $('#holderInfo').innerHTML = `<button class="btn link" data-act="to-login">Admin-Anmeldung</button>`; return;
+  }
+  const frei = d.freigegeben !== false;
+  const dat = t => t ? new Date(t).toLocaleDateString('de-DE') : '';
+  const tail = S.session ? `<button class="btn link" data-act="to-admin">Zur Admin-Ansicht</button>` : `<button class="btn link" data-act="to-login">Admin-Anmeldung</button>`;
+  if (!frei){
+    $('#holderCard').innerHTML = `<div class="dcard wait" style="${cardStyle(themeOf(d))}"><div class="hd"><div><div class="kind">Getränkekarte</div><div class="name">${d.wahl==='deck'?'Deckname folgt':'Noch nicht freigeschaltet'}</div></div><div class="sub" style="text-align:right">${esc(d.einheit||'')}</div></div><div class="qr">${d.wahl==='deck'?'Der QR-Code erscheint, sobald die Getränkekasse deinen Decknamen vergeben hat.':'Der QR-Code erscheint nach deiner Auswahl.'}</div></div>`;
+    $('#holderInfo').innerHTML = d.wahl==='deck'
+      ? `<div class="notice stack" style="gap:6px"><b>Danke, deine Wahl ist gespeichert.</b><span>Du bekommst einen Decknamen. Sobald die Getränkekasse ihn vergeben hat, ist deine Karte hier freigeschaltet. Öffne den Link dann einfach noch einmal.</span></div>
+         <button class="btn" data-act="holder-refresh">Status aktualisieren</button>
+         <details class="panel"><summary>Doch lieber mit meinem Namen?</summary><div style="margin-top:12px">${choiceHTML(d,'wechsel-klar')}</div></details>${tail}`
+      : `<div class="stack" style="gap:6px"><h2>Wie soll deine Getränkekarte heißen?</h2><span class="muted">Bitte wähle aus. Erst danach wird deine Karte freigeschaltet.</span></div>${choiceHTML(d,'erst')}${tail}`;
+    bindChoice(); return;
+  }
+  $('#holderCard').innerHTML = cardHTML(d.code, d.name, d.guthaben, d.aktiv, d.einheit, themeOf(d));
+  paintQRs($('#holderCard'));
+  const low = d.aktiv && d.guthaben < d.preis;
+  const plain = !elOf(d.name);
+  const namePanel = d.wahl==='klar'
+    ? `<details class="panel"><summary>Name auf der Karte: mit Einwilligung vom ${dat(d.einwilligung)}</summary><div class="stack" style="margin-top:12px">
+        ${!plain?'<span class="muted">Dein Name erscheint, sobald die Getränkekasse die Karte aktualisiert hat.</span>':''}
+        <span>Du kannst deine Einwilligung jederzeit widerrufen. Die Karte bekommt dann einen Decknamen, Guthaben und QR-Code bleiben gleich.</span>${choiceHTML(d,'wechsel-deck')}</div></details>`
+    : d.wahl==='deck'
+    ? `<details class="panel"><summary>Name auf der Karte: Deckname</summary><div class="stack" style="margin-top:12px">
+        ${plain?'<span class="muted">Dein Name wird bei der nächsten Aktualisierung durch einen Decknamen ersetzt.</span>':''}${choiceHTML(d,'wechsel-klar')}</div></details>`
+    : `<details class="panel"><summary>Wie soll deine Karte heißen?</summary><div style="margin-top:12px">${choiceHTML(d,'erst')}</div></details>`;
+  $('#holderInfo').innerHTML = `
+    ${d.selbstbedienung && d.aktiv && d.freigegeben!==false ? `<button class="btn primary wide" data-act="hscan" style="min-height:64px;font-size:19px;gap:10px"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Getränk nehmen – Code am Getränkestand scannen</button>` : ''}
+    <h3>Verlauf</h3>${histHTML(d.verlauf||[])}
+    <p class="muted" style="margin:0;text-align:center">Zeig den QR-Code an der Getränkeausgabe. Pro Getränk werden ${eur(d.preis)} abgebucht.</p>
+    ${!d.aktiv?`<div class="notice"><b>Diese Karte ist gesperrt.</b> Bitte wende dich an die Getränkekasse.</div>`:''}
+    ${low?`<div class="notice">Dein Guthaben reicht für kein Getränk mehr. Lade die Karte an der Kasse auf.</div>`:''}
+    <button class="btn" data-act="holder-refresh">Guthaben aktualisieren</button>
+    <details class="panel"><summary>Karte aufs Handy legen</summary>
+      <div class="stack" style="margin-top:10px;gap:8px">
+        <span><b>iPhone (Safari):</b> unten auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“. Oben steht der Name „Getränkekarte“ – dort antippen und nach Wunsch ändern, z. B. „Meine Getränke“, dann „Hinzufügen“.</span>
+        <span><b>Android (Chrome):</b> oben rechts auf ⋮ tippen, dann „Zum Startbildschirm hinzufügen“. Erscheint die Wahl, „Verknüpfung erstellen“ nehmen – dann lässt sich der Name im nächsten Fenster ändern.</span>
+        <span><b>Computer (Chrome/Edge):</b> ⋮ → „Streamen, speichern und teilen“ → „Verknüpfung erstellen“, Namen eintragen. Eine Verknüpfung auf dem Desktop lässt sich auch später umbenennen: Rechtsklick → „Umbenennen“ (Mac: Name anklicken und Enter).</span>
+        <span class="muted">Danach liegt die Karte als Symbol auf dem Gerät und öffnet sich mit einem Tipp.</span></div></details>
+    ${namePanel}
+    ${tail}`;
+  bindChoice();
+}
+
+function renderKasse(){
+  const st = kasseStats(), bal = balances();
+  const offen = S.karten.filter(k=>k.aktiv).reduce((s,k)=>s+Math.max(0,bal[k.code]||0),0), frei = st.saldo-offen;
+  $('#kasseSummary').innerHTML = `<div class="balance">
+    <div class="main"><span class="label">Kassenstand</span><span class="big ${st.saldo<0?'neg':''}">${eur(st.saldo)}</span><span class="state ${st.saldo<0?'bad':'ok'}">${st.saldo<0?'Verlust':'Guthaben'}</span></div>
+    <div><span class="label">Einnahmen</span><span class="mid pos">+${eur(st.ein)}</span></div>
+    <div><span class="label">Ausgaben</span><span class="mid neg">−${eur(st.aus)}</span></div>
+    <div><span class="label">Offenes Kartenguthaben</span><span class="mid">${eur(offen)}</span></div>
+    <div><span class="label">Frei verfügbar</span><span class="mid ${frei<0?'neg':''}">${eur(frei)}</span></div></div>`
+    + (()=>{ const pp=S.kasse.filter(e=>e.zahlart==='paypal').reduce((a,e)=>a+(e.typ==='ein'?e.betrag:-e.betrag),0); return pp ? `<div class="spread" style="margin-top:8px;font-size:14px"><span class="muted">davon Bar</span><span class="num">${eur(st.saldo-pp)}</span></div><div class="spread" style="font-size:14px"><span class="muted">davon auf PayPal</span><span class="num">${eur(pp)}</span></div>` : ''; })()
+    + (st.anf ? `<div class="spread muted" style="margin-top:8px;font-size:14px"><span>darin Anfangsbestand (Übertrag)</span><span class="num">${eur(st.anf)}</span></div>`
+              : `<button class="btn wide" data-act="anf" style="margin-top:12px">Anfangsbestand buchen (vorhandenes Bargeld übernehmen)</button>`)
+    + (()=>{ const op=openPay(), n=Object.keys(op).length, sum=Object.values(op).reduce((a,b)=>a+b,0);
+        return n ? `<button class="notice" data-act="show-open" style="border:0;text-align:left;cursor:pointer;width:100%;margin-top:12px"><b>Noch nicht bezahlt: ${eur(sum)}</b> bei ${n} ${n===1?'Karte':'Karten'}. Tippen zum Anzeigen.</button>` : ''; })();
+  if (!S.kasse.length){ $('#kasseList').innerHTML = `<div class="list"><div class="empty">Noch keine Buchungen. Tippe auf „+ Buchung“, um den ersten Getränkeeinkauf oder Verkauf einzutragen. Verkaufte Getränkekarten erscheinen hier automatisch.</div></div>`; return; }
+  const chrono = [...S.kasse].sort((a,b)=>a.datum.localeCompare(b.datum) || a.created_at.localeCompare(b.created_at));
+  let run=0; const stand={}; for (const e of chrono){ run += e.typ==='ein'?e.betrag:-e.betrag; stand[e.id]=run; }
+  const rows = chrono.reverse(), mSum={}; for (const e of rows){ const ym=e.datum.slice(0,7); mSum[ym]=(mSum[ym]||0)+(e.typ==='ein'?e.betrag:-e.betrag); }
+  let html='', cur='';
+  for (const e of rows){
+    const ym=e.datum.slice(0,7);
+    if (ym!==cur){ cur=ym; html+=`<div class="month"><span>${monthName(ym)}</span><span class="num">${mSum[ym]>=0?'+':'−'}${eur(Math.abs(mSum[ym]))}</span></div>`; }
+    html += `<button class="item" data-act="entry" data-id="${e.id}"><span class="date">${fmtDate(e.datum)}<br>${e.datum.slice(0,4)}</span>
+      <span class="t"><b>${esc(e.text||e.kategorie)}</b><small>${esc(e.kategorie)}${zChip(e.zahlart)}${e.beleg?' <span class="chip">Beleg</span>':''}${e.karte && !S.karten.some(k=>k.code===e.karte)?' <span class="chip">Karte gelöscht</span>':''}</small></span>
+      <span class="amt ${e.typ==='ein'?'pos':'neg'}">${e.typ==='ein'?'+':'−'}${eur(e.betrag)}<small>Stand ${eur(stand[e.id])}</small></span></button>`;
+  }
+  $('#kasseList').innerHTML = `<div class="list">${html}</div>`;
+}
+
+function renderKarten(){
+  const bal = balances(), qs = ($('#cardSearch').value||'').trim().toLowerCase();
+  const aktiv = S.karten.filter(k=>k.aktiv);
+  const sum = (t)=>S.buch.filter(b=>b.typ===t).reduce((s,b)=>s+b.betrag,0);
+  $('#kartenSummary').innerHTML = `<div class="balance">
+    <div><span class="label">Aktive Karten</span><span class="mid">${aktiv.length}</span></div>
+    <div><span class="label">Offenes Guthaben</span><span class="mid">${eur(aktiv.reduce((s,k)=>s+Math.max(0,bal[k.code]||0),0))}</span></div>
+    <div><span class="label">Aufgeladen gesamt</span><span class="mid">${eur(sum('auf'))}</span>${(()=>{ const pp=S.buch.filter(b=>b.typ==='auf'&&b.zahlart==='paypal').reduce((a,b)=>a+b.betrag,0); return pp?`<span class="muted" style="font-size:13px">davon PayPal ${eur(pp)}</span>`:''; })()}</div>
+    <div><span class="label">Abgebucht gesamt</span><span class="mid">${eur(sum('ab'))}</span></div></div>`;
+  const op = openPay();
+  const todo = S.karten.filter(k=>k.freigegeben===false && k.wahl==='deck'), wait = S.karten.filter(k=>k.freigegeben===false && !k.wahl);
+  $('#todoBox').innerHTML = todo.length ? `<button class="notice" data-act="todo-release" style="border:0;text-align:left;cursor:pointer;width:100%"><b>${todo.length} ${todo.length===1?'Karte wartet':'Karten warten'} auf Freischaltung</b> – Deckname gewünscht. ${S.onlyTodo?'Tippen, um alle Karten zu zeigen.':'Tippen zum Anzeigen.'}</button>`
+    : wait.length ? `<div class="muted" style="font-size:14px">${wait.length} ${wait.length===1?'Karte wartet':'Karten warten'} noch auf die Auswahl der Person.</div>` : '';
+  if (!todo.length) S.onlyTodo=false;
+  const sortName = k => klar(k) || k.name;
+  const list = S.karten.filter(k=>(!S.onlyTodo || (k.freigegeben===false && k.wahl==='deck')) && (!S.onlyOpen || op[k.code]) && (!qs || k.name.toLowerCase().includes(qs) || k.code.toLowerCase().includes(qs) || (klar(k)||'').toLowerCase().includes(qs)))
+    .sort((a,b)=>(!a.aktiv)-(!b.aktiv) || sortName(a).localeCompare(sortName(b),'de'));
+  const nLeg = legacy().filter(k=>!k.wahl).length, locked = hasKrypto() && !KR.key && (S.karten.some(k=>k.name_enc) || wahlOffen());
+  const filt = (locked ? `<div class="spread notice"><span>${LOCK} Namen sind verschlüsselt. Zum Anzeigen entsperren.</span><button class="btn" data-act="krypto">Entsperren</button></div>`
+      : nLeg ? `<div class="spread notice"><span>${nLeg} ${nLeg===1?'Karte hat':'Karten haben'} noch einen Klarnamen in der Datenbank.</span><button class="btn" data-act="${KR.key?'krypto-migrate':'krypto'}">Umstellen</button></div>` : '')
+    + (S.onlyOpen ? `<div class="spread notice"><span>Nur Karten mit offener Zahlung</span><button class="btn" data-act="show-all">Alle zeigen</button></div>` : '');
+  $('#kartenList').innerHTML = filt + (!S.karten.length ? `<div class="cards"><div class="empty">Noch keine Getränkekarten. Lege mit „+ Neue Karte“ die erste an und schick den Link an die Person.</div></div>`
+    : !list.length ? `<div class="cards"><div class="empty">Keine Karte passt zu „${esc(qs)}“.</div></div>`
+    : `<div class="cards">${list.map(k=>{ const b=bal[k.code]||0, max=Math.max(k.wert,b), pct=max>0?Math.max(0,Math.min(100,b/max*100)):0;
+      return `<div class="crow" role="button" tabindex="0" data-act="card" data-id="${k.code}"><span>${nameHTML(k)} <span class="muted num" style="font-size:13px">${k.code}</span>${k.aktiv?'':' <span class="chip" style="color:var(--neg);border-color:var(--neg)">gesperrt</span>'}${k.freigegeben===false?(k.wahl==='deck'?' <span class="chip" style="color:var(--on-amber);background:var(--amber);border-color:var(--amber)">Deckname vergeben</span>':' <span class="chip">wartet auf Auswahl</span>'):''}${op[k.code]?` <span class="chip" style="color:var(--neg);border-color:var(--neg)">${eur(op[k.code])} offen</span>`:''}</span>
+      <span class="num" style="font-weight:600">${eur(b)}</span>${sentBtn(k)}<span class="meter"><i class="${b<S.config.preis?'low':''}" style="width:${pct}%"></i></span></div>`;}).join('')}</div>`);
+  const names = Object.fromEntries(S.karten.map(k=>[k.code,disp(k)]));
+  const recent = S.buch.filter(b=>b.typ==='ab').sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,25);
+  $('#buchList').innerHTML = recent.length ? `<div class="list">${recent.map(b=>`<button class="item" data-act="storno" data-id="${b.id}" title="Tippen zum Stornieren"><span class="date">${fmtTs(b.created_at).replace(', ','<br>')}</span><span class="t"><b>${esc(names[b.karte]||b.karte)}</b><small class="num">${b.von==='Selbstbedienung'?'<span class="chip">Selbstbedienung</span> ':''}${b.karte}${b.anzahl>1?' · '+b.anzahl+' Getränke':''}</small></span><span class="amt neg">−${eur(b.betrag)}</span></button>`).join('')}</div>`
+    : `<div class="list"><div class="empty">Noch keine Abbuchungen.</div></div>`;
+}
+
+const scanName = r => { const k=S.karten.find(x=>x.code===r.code); return k ? disp(k) : (r.name||r.code); };
+function renderScan(){
+  $('#preisLbl').textContent = eur(S.config.preis);
+  $('#qty').innerHTML = [1,2,3,4].map(n=>`<button data-act="qty" data-n="${n}" aria-pressed="${S.qty===n}">${n}×</button>`).join('');
+  const r = S.lastScan, el = $('#scanResult');
+  if (!r){ el.innerHTML=''; return; }
+  if (r.err){ el.innerHTML = `<div class="result err" role="status"><b>${esc(r.err)}</b>${r.hint?`<span class="muted">${esc(r.hint)}</span>`:''}</div>`; return; }
+  el.innerHTML = `<div class="result" role="status"><div class="spread"><span class="label">Abgebucht${r.anzahl>1?' · '+r.anzahl+' Getränke':''}</span><span class="muted num">${fmtTs(r.ts)}</span></div>
+    <div class="spread"><h3>${esc(scanName(r))}</h3><span class="big neg">−${eur(r.betrag)}</span></div>
+    <div class="spread"><span class="muted">Restguthaben</span><b class="num" style="font-size:20px">${eur(r.guthaben)}</b></div>
+    ${r.undone?'<span class="muted">Abbuchung zurückgenommen.</span>':`<button class="btn" data-act="undo">Rückgängig</button>`}</div>`;
+}
+
+function renderCfg(){
+  if (!$('#cfgForm').contains(document.activeElement)){
+    $('#cfgEinheit').value=S.config.einheit||''; $('#cfgPreis').value=centsIn(S.config.preis); $('#cfgWert').value=centsIn(S.config.wert);
+  }
+  if (!look.dirty) { look.farbe=themeOf(S.config).farbe; look.akzent=themeOf(S.config).akzent; look.logo=themeOf(S.config).logo; renderLook(); }
+  const me = (S.session?.user?.email||'').toLowerCase();
+  const stat = a => { if (a.email.toLowerCase()===me) return '<span class="muted">du</span>'; if (!a.zuletzt_aktiv) return '<span class="muted">noch nie aktiv</span>';
+    const t=new Date(a.zuletzt_aktiv).getTime(); return isOnline(a) ? '<span class="online"><span class="dot"></span>online</span>' : `<span class="muted">zuletzt ${seit(t)}</span>`; };
+  $('#whoami').textContent = 'Angemeldet als ' + (S.session?.user?.email||'');
+  renderKryptoPanel();
+  if ($('#appLink')) $('#appLink').textContent = APP_URL;
+  if ($('#appShareBtn')) $('#appShareBtn').hidden = !navigator.share;
+  const ichGesch = !!(S.admins.find(a=>a.email.toLowerCase()===me)||{}).geschuetzt, nGesch = S.admins.filter(a=>a.geschuetzt).length;
+  $('#adminList').innerHTML = S.admins.map(a=>{ const ich=a.email.toLowerCase()===me, g=!!a.geschuetzt;
+    const tag = ichGesch && g ? ' <span class="muted" style="font-size:13px">· geschützt</span>' : '';
+    let btns = '';
+    if (!ich && !g) btns += `<button class="btn danger" data-act="del-admin" data-id="${esc(a.email)}">Entfernen</button>`;
+    if (ichGesch && !ich && !g) btns += `<button class="btn link" data-act="schutz" data-on="1" data-id="${esc(a.email)}">Schutz geben</button>`;
+    if (ichGesch && g && nGesch>1) btns += `<button class="btn link" data-act="schutz" data-on="0" data-id="${esc(a.email)}">${ich?'Eigenen Schutz aufheben':'Schutz entfernen'}</button>`;
+    return `<div class="spread"><span>${esc(a.email)}${tag}<br>${stat(a)}</span><span class="row" style="gap:4px;justify-content:flex-end">${btns}</span></div>`; }).join('')
+    + (ichGesch ? `<p class="muted" style="margin:0;font-size:13px">Nur für dich sichtbar: Geschützte Admins können von niemandem entfernt werden. Den Schutz kannst du an andere Admins weitergeben.</p>` : '');
+}
+
+/* ---------- Bericht ---------- */
+const localDate = iso => { const d=new Date(iso); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const dDE = iso => { const [y,m,d]=iso.split('-'); return d+'.'+m+'.'+y; };
+function presetRange(p){
+  const n=new Date(), y=n.getFullYear(), m=n.getMonth(), f=d=>localDate(d.toISOString ? d : new Date(d));
+  if (p==='monat') return [f(new Date(y,m,1)), f(new Date(y,m+1,0))];
+  if (p==='vormonat') return [f(new Date(y,m-1,1)), f(new Date(y,m,0))];
+  if (p==='jahr') return [f(new Date(y,0,1)), f(new Date(y,11,31))];
+  if (p==='vorjahr') return [f(new Date(y-1,0,1)), f(new Date(y-1,11,31))];
+  const first = [...S.kasse.map(e=>e.datum), ...S.buch.map(b=>localDate(b.created_at))].sort()[0] || today();
+  return [first, today()];
+}
+const PRESETS=[['monat','Dieser Monat'],['vormonat','Letzter Monat'],['jahr','Dieses Jahr'],['vorjahr','Letztes Jahr'],['alles','Gesamt']];
+function renderBericht(){
+  if (!S.rRange){ S.rPreset='monat'; S.rRange=presetRange('monat'); }
+  $('#rPresets').innerHTML = PRESETS.map(([k,l])=>`<button data-act="rpreset" data-p="${k}" aria-pressed="${S.rPreset===k}">${l}</button>`).join('');
+  if (document.activeElement!==$('#rVon')) $('#rVon').value=S.rRange[0];
+  if (document.activeElement!==$('#rBis')) $('#rBis').value=S.rRange[1];
+  const [von,bis]=S.rRange; if (!von||!bis||von>bis){ $('#berichtOut').innerHTML='<div class="notice">Bitte einen gültigen Zeitraum wählen.</div>'; return; }
+  const sgn=e=>e.typ==='ein'?e.betrag:-e.betrag;
+  const vorher=S.kasse.filter(e=>e.datum<von), inP=S.kasse.filter(e=>e.datum>=von && e.datum<=bis).sort((a,b)=>a.datum.localeCompare(b.datum)||a.created_at.localeCompare(b.created_at));
+  const start=vorher.reduce((s,e)=>s+sgn(e),0);
+  const anf=inP.filter(e=>e.typ==='ein'&&e.kategorie===ANF).reduce((s,e)=>s+e.betrag,0);
+  const byKat=t=>{ const m={}; inP.filter(e=>e.typ===t && e.kategorie!==ANF).forEach(e=>m[e.kategorie]=(m[e.kategorie]||0)+e.betrag); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
+  const ein=byKat('ein'), aus=byKat('aus'), sumE=ein.reduce((s,x)=>s+x[1],0), sumA=aus.reduce((s,x)=>s+x[1],0), ende=start+anf+sumE-sumA;
+  const bP=S.buch.filter(b=>{ const d=localDate(b.created_at); return d>=von && d<=bis; });
+  const auf=bP.filter(b=>b.typ==='auf'), ab=bP.filter(b=>b.typ==='ab');
+  const neu=S.karten.filter(k=>{ const d=localDate(k.created_at); return d>=von && d<=bis; }).length;
+  const balEnd={}; S.buch.filter(b=>localDate(b.created_at)<=bis).forEach(b=>balEnd[b.karte]=(balEnd[b.karte]||0)+(b.typ==='auf'?b.betrag:-b.betrag));
+  const offenKarten=S.karten.reduce((s,k)=>s+Math.max(0,balEnd[k.code]||0),0);
+  const op=openPay(), opSum=Object.values(op).reduce((a,b)=>a+b,0);
+  const row=(l,v,cls='')=>`<span class="${cls}">${l}</span><span class="num ${cls}">${v}</span>`;
+  $('#berichtOut').innerHTML = `<div class="report">
+    <div><div class="label">${esc(S.config.einheit)} · Getränkekasse</div><h2>Kassenbericht ${dDE(von)} – ${dDE(bis)}</h2></div>
+    <div class="rgrid">
+      ${row('Kassenbestand am '+dDE(von), eur(start))}
+      ${anf?row('Anfangsbestand / Übertrag', '+'+eur(anf)):''}
+      <span class="sec">Einnahmen</span>
+      ${ein.length?ein.map(([k,v])=>row(esc(k),'+'+eur(v))).join(''):row('keine','–')}
+      ${row('Summe Einnahmen','+'+eur(sumE),'tot')}
+      ${(()=>{ const pp=inP.filter(e=>e.typ==='ein'&&e.kategorie!==ANF&&e.zahlart==='paypal').reduce((a,e)=>a+e.betrag,0); return pp ? row('&nbsp;&nbsp;davon bar', eur(sumE-pp)) + row('&nbsp;&nbsp;davon per PayPal', eur(pp)) : ''; })()}
+      <span class="sec">Ausgaben</span>
+      ${aus.length?aus.map(([k,v])=>row(esc(k),'−'+eur(v))).join(''):row('keine','–')}
+      ${row('Summe Ausgaben','−'+eur(sumA),'tot')}
+      <span class="sec">Ergebnis</span>
+      ${row('Überschuss / Verlust im Zeitraum', (sumE-sumA>=0?'+':'−')+eur(Math.abs(sumE-sumA)))}
+      ${row('Kassenbestand am '+dDE(bis), eur(ende),'tot')}
+    </div>
+    <div class="rgrid">
+      <span class="sec">Getränkekarten im Zeitraum</span>
+      ${row('Neue Karten', neu)}
+      ${row('Aufladungen ('+auf.length+')', eur(auf.reduce((s,b)=>s+b.betrag,0)))}
+      ${row('Getränke abgebucht ('+ab.reduce((s,b)=>s+(b.anzahl||1),0)+')', eur(ab.reduce((s,b)=>s+b.betrag,0)))}
+      ${row('Offenes Kartenguthaben am '+dDE(bis), eur(offenKarten))}
+      ${row('Noch nicht bezahlte Karten (heute)', eur(opSum))}
+      ${row('Frei verfügbar am '+dDE(bis)+' (Bestand − Kartenguthaben)', eur(ende-offenKarten),'tot')}
+    </div>
+    <div><span class="label">Buchungen (${inP.length})</span>
+      ${inP.length?`<div class="tscroll"><table class="rtable"><thead><tr><th>Datum</th><th>Kategorie</th><th>Beschreibung</th><th style="text-align:right">Einnahme</th><th style="text-align:right">Ausgabe</th><th>Beleg</th></tr></thead><tbody>
+      ${inP.map(e=>`<tr><td>${dDE(e.datum)}</td><td>${esc(e.kategorie)}</td><td>${esc(e.text||'')}</td><td class="n">${e.typ==='ein'?eur(e.betrag):''}</td><td class="n">${e.typ==='aus'?eur(e.betrag):''}</td><td>${e.beleg?'ja':'–'}</td></tr>`).join('')}
+      </tbody></table></div>`:'<p class="muted">Keine Buchungen im Zeitraum.</p>'}</div>
+    <div class="rfoot">Erstellt am ${new Date().toLocaleString('de-DE')} von ${esc(S.session?.user?.email||'')}</div>
+  </div>`;
+}
+$('#rVon').addEventListener('change', ()=>{ S.rRange=[$('#rVon').value, S.rRange[1]]; S.rPreset=null; renderBericht(); });
+$('#rBis').addEventListener('change', ()=>{ S.rRange=[S.rRange[0], $('#rBis').value]; S.rPreset=null; renderBericht(); });
+
+/* ---------- Aussehen ---------- */
+const look = {farbe:'#000000', akzent:'#F2B705', logo:null, dirty:false};
+function swatchHTML(list, cur, kind){
+  const isCustom = !list.some(([h])=>h.toLowerCase()===cur.toLowerCase());
+  return list.map(([h,n])=>`<button type="button" class="sw" style="background:${h}" title="${n}" aria-label="${n}" aria-pressed="${h.toLowerCase()===cur.toLowerCase()}" data-look="${kind}" data-hex="${h}"></button>`).join('')
+    + `<label class="sw custom" title="Eigene Farbe" aria-pressed="${isCustom}" style="${isCustom?'background:'+cur:''}">${isCustom?'':'+'}<input type="color" data-look-custom="${kind}" value="${cur}" aria-label="Eigene Farbe"></label>`;
+}
+function renderLook(){
+  $('#swFarbe').innerHTML = swatchHTML(FARBEN, look.farbe, 'farbe');
+  $('#swAkzent').innerHTML = swatchHTML(AKZENTE, look.akzent, 'akzent');
+  $('#lookLogoPrev').hidden = !look.logo; if (look.logo) $('#lookLogoPrev').src = look.logo;
+  $('#lookLogoDel').hidden = !look.logo;
+  $('#lookPreview').innerHTML = cardHTML('K7Q3XM', 'Cobalt', 850, true, S.config.einheit, themeOf(look));
+  paintQRs($('#lookPreview'));
+  $('#lookSave').disabled = !look.dirty;
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-look]'); if(!b) return; look[b.dataset.look]=b.dataset.hex; look.dirty=true; renderLook(); });
+document.addEventListener('input', e=>{ const i=e.target.closest('[data-look-custom]'); if(!i) return; look[i.dataset.lookCustom]=i.value.toUpperCase(); look.dirty=true; clearTimeout(look.t); look.t=setTimeout(renderLook,120); });
+async function logoToDataURL(file){
+  const img = await loadImage(file);
+  for (const max of [320, 240, 180]){
+    const s=Math.min(1, max/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const url=c.toDataURL('image/png'); if (url.length < 180000) return url;
+  }
+  const c=document.createElement('canvas'), s=Math.min(1,180/Math.max(img.width,img.height)); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.85);
+}
+
+/* ---------- Daten ---------- */
+async function loadAll(){
+  try{
+    const [cfg, kasse, karten, buch, admins] = await Promise.all([
+      q(sb.from('config').select('*').eq('id',1).maybeSingle()),
+      q(sb.from('kasse').select('*').order('datum',{ascending:false}).limit(5000)),
+      q(sb.from('karten').select('*')),
+      q(sb.from('buchungen').select('*').limit(20000)),
+      q(sb.from('admins').select('*'))
+    ]);
+    if (cfg) S.config = cfg; S.kasse=kasse; S.karten=karten; S.buch=buch; S.admins=admins;
+    await restoreKey(); await decryptAll();
+    if (!S.applying && KR.key && wahlOffen()){ S.applying=true; try{ if (await applyWahl()) { S.applying=false; return loadAll(); } } finally{ S.applying=false; } }
+    render();
+  }catch(e){ fail(e,'Laden'); }
+}
+async function loadHolder(){
+  S.holderLoaded=false;
+  try{ S.holderData = await q(sb.rpc('karte_anzeigen',{p_code:S.holder.k, p_token:S.holder.t})); }
+  catch(e){ console.warn(e); if (!S.holderData) S.holderData=null; toast('Keine Verbindung. Bitte später erneut versuchen.'); }
+  S.holderLoaded=true; render();
+}
+async function decideMode(){
+  if (S.recovery){ S.mode='newpw'; render(); return; }
+  const {data:{session}} = await sb.auth.getSession(); S.session = session;
+  if (S.zapf && !S.forceLogin){ S.mode='zapf'; render(); if (S.holder){ await loadHolder(); const d=S.holderData;
+      if (!S.zapfAuto && d && d.selbstbedienung && d.aktiv && d.freigegeben!==false && d.guthaben>=d.preis){ S.zapfAuto=true; await zapfGo(false); }
+      else { try{ history.replaceState(null,'',BASE); }catch(e){} } } else render(); return; }
+  if (session){
+    let ok=false; try{ ok = await q(sb.rpc('is_admin')); }catch(e){ console.warn(e); }
+    if (ok){ S.isAdmin=true; if (S.holder && S.wantCard){ S.mode='holder'; render(); await loadHolder(); return; } S.mode='admin'; render(); await loadAll(); heartbeat(); return; }
+    if (!S.holder || S.forceLogin){ S.mode='noadmin'; render(); return; }
+  }
+  if (S.holder && !S.forceLogin){ S.mode='holder'; render(); await loadHolder(); return; }
+  S.mode='login'; render();
+}
+
+/* ---------- Datenschutz: Schlüssel & Umstellung ---------- */
+function renderKryptoPanel(){
+  const n=legacy().length, nEnc=S.karten.filter(k=>k.name_enc).length, nOk=S.karten.filter(okName).length;
+  $('#kryptoPanel').innerHTML = `<h3>Datenschutz – Namen verschlüsseln</h3>
+    <p class="muted" style="margin:0">Auf den Karten und in der Datenbank steht nur ein Element als Deckname. Die echten Namen werden auf dem Handy mit einem gemeinsamen Admin-Passwort verschlüsselt. Supabase sieht nur Zeichensalat. Ausnahme: Karten, bei denen eine Einwilligung erfasst ist, tragen den Klarnamen.</p>
+    ${nOk ? `<span class="muted">${nOk} ${nOk===1?'Karte':'Karten'} mit Einwilligung (Klarname)</span>` : ''}
+    ${!hasKrypto() ? `<div class="notice">Noch nicht eingerichtet.</div><button class="btn primary" data-act="krypto">Einrichten</button>`
+      : !KR.key ? `<div class="spread"><span class="lock">${LOCK} Gesperrt – Namen nicht sichtbar</span><button class="btn primary" data-act="krypto">Entsperren</button></div>`
+      : `<div class="spread"><span>Entsperrt · ${nEnc} ${nEnc===1?'Name':'Namen'} verschlüsselt</span><button class="btn" data-act="krypto-lock">Auf diesem Gerät sperren</button></div>
+         ${n ? `<div class="notice stack" style="gap:8px"><b>${n} ${n===1?'Karte hat':'Karten haben'} noch einen Klarnamen.</b><span>Beim Umstellen bekommt jede Karte ein zufälliges freies Element, der Name wird verschlüsselt und auch aus den Texten im Kassenbuch entfernt. Links und QR-Codes bleiben gleich.</span><button class="btn primary" data-act="krypto-migrate">Jetzt umstellen</button></div>` : ''}`}`;
+}
+function kryptoSheet(next){
+  S.kryptoNext = next || null;
+  if (!(window.crypto && crypto.subtle)){ toast('Verschlüsselung braucht eine sichere Verbindung (https).'); return; }
+  const remember = `<label class="check"><input type="checkbox" id="krMerk"><span>Auf diesem Gerät merken. Nur auf eigenen, gesperrten Handys – wer das Handy hat, sieht dann die Namen.</span></label>`;
+  if (!hasKrypto()){
+    openSheet(`${sheetHead('Verschlüsselung einrichten')}
+      <div class="notice stack" style="gap:6px"><b>Ein Passwort für alle Admins</b><span>Damit werden die Namen verschlüsselt. Es wird nirgends gespeichert und kann nicht zurückgesetzt werden.</span><span><b>Geht es verloren, sind die Namen weg.</b> Karten, Guthaben und Abbuchen funktionieren trotzdem weiter. Bewahrt es an zwei sicheren Stellen auf, z. B. im Passwortmanager und auf Papier in der Kasse.</span></div>
+      <form id="krForm" class="stack" style="gap:14px">
+        <div class="field"><label class="label" for="krPw">Passwort (mind. 10 Zeichen)</label><input id="krPw" type="password" autocomplete="new-password" minlength="10" required></div>
+        <div class="field"><label class="label" for="krPw2">Passwort wiederholen</label><input id="krPw2" type="password" autocomplete="new-password" minlength="10" required></div>
+        ${remember}<button class="btn primary wide" type="submit" id="krBtn">Einrichten</button><div id="krMsg"></div></form>`, {kind:'krypto'});
+  } else {
+    openSheet(`${sheetHead('Namen entsperren')}
+      <form id="krForm" class="stack" style="gap:14px">
+        <div class="field"><label class="label" for="krPw">Admin-Passwort für die Namen</label><input id="krPw" type="password" autocomplete="current-password" required></div>
+        ${remember}<button class="btn primary wide" type="submit" id="krBtn">Entsperren</button><div id="krMsg"></div></form>`, {kind:'krypto'});
+  }
+  setTimeout(()=>$('#krPw')&&$('#krPw').focus(), 50);
+  $('#krForm').onsubmit = async ev=>{
+    ev.preventDefault(); const pw=$('#krPw').value, merk=$('#krMerk').checked, btn=$('#krBtn'); $('#krMsg').innerHTML='';
+    if (!hasKrypto()){
+      if (pw.length<10){ $('#krMsg').innerHTML='<div class="notice">Mindestens 10 Zeichen.</div>'; return; }
+      if (pw!==$('#krPw2').value){ $('#krMsg').innerHTML='<div class="notice">Die Passwörter stimmen nicht überein.</div>'; return; }
+    }
+    btn.disabled=true; btn.textContent='Einen Moment …';
+    try{
+      if (!hasKrypto()){ await setupKrypto(pw, merk); toast('Verschlüsselung eingerichtet'); }
+      else if (!(await unlock(pw, merk))){ $('#krMsg').innerHTML='<div class="notice">Passwort falsch.</div>'; btn.disabled=false; btn.textContent='Entsperren'; return; }
+      else toast('Entsperrt');
+      const nx=S.kryptoNext; closeSheet(); render(); if (nx==='new-card') cardForm();
+    }catch(e){ fail(e); btn.disabled=false; btn.textContent=hasKrypto()?'Entsperren':'Einrichten'; }
+  };
+}
+async function migrateLegacy(btn){
+  if (!KR.key) return kryptoSheet();
+  const list=legacy(); if (!list.length) return;
+  if (btn){ btn.disabled=true; btn.textContent='Wird umgestellt …'; }
+  let done=0;
+  try{
+    for (const k of list){
+      const el=randomEl(); if (!el){ toast('Nicht genug freie Elemente.'); break; }
+      const alt=k.name, name_enc=await enc(alt);
+      await q(sb.from('karten').update({name:el.name, name_enc}).eq('code',k.code));
+      k.name=el.name; k.name_enc=name_enc; S.klarCache[name_enc]=alt; S.klar[k.code]=alt;
+      for (const e of S.kasse.filter(e=>e.karte===k.code && e.text && e.text.includes(alt))){
+        const text=e.text.split(alt).join(el.name); await q(sb.from('kasse').update({text}).eq('id',e.id)); e.text=text; }
+      done++;
+    }
+    toast(done+' '+(done===1?'Karte':'Karten')+' umgestellt');
+  }catch(e){ fail(e,'Umstellen'); }
+  await loadAll();
+}
+
+/* ---------- Einwilligung Klarname ---------- */
+async function swapKasseText(code, from, to){
+  for (const e of S.kasse.filter(e=>e.karte===code && e.text && from && e.text.includes(from))){
+    const text=e.text.split(from).join(to); await q(sb.from('kasse').update({text}).eq('id',e.id)); e.text=text; }
+}
+function wahlPanel(k){
+  const d = t => new Date(t).toLocaleDateString('de-DE'), code=k.code;
+  if (k.freigegeben===false && !k.wahl) return `<div class="notice stack" style="gap:6px"><b>Wartet auf die Entscheidung der Person</b><span>Die Karte ist noch gesperrt. Schick den Link – beim Öffnen wählt die Person Klarname (Einwilligung) oder Deckname. Bei Klarname wird die Karte sofort freigeschaltet.</span></div>`;
+  if (k.freigegeben===false && k.wahl==='deck'){
+    const opts=[elOf(k.name), ...freeEls()].filter(Boolean);
+    return `<div class="notice stack" style="gap:8px"><b>Deckname gewünscht (am ${d(k.wahl_am)})</b><span>Vergib den Decknamen und schalte die Karte frei.</span>
+      <select id="relEl" class="inp">${elOptions(opts, k.name)}</select>
+      <button class="btn primary" data-act="release" data-id="${code}">Deckname vergeben &amp; freischalten</button></div>`;
+  }
+  if (k.wahl==='klar') return `<div class="spread"><span>${OKCHIP} Einwilligung der Person vom ${d(k.einwilligung||k.wahl_am)}${k.name_enc?' <span class="muted">– Name wird beim Entsperren übernommen</span>':''}</span>${k.name_enc?'':`<button class="btn" data-act="ok-off" data-id="${code}">Auf Deckname umstellen</button>`}</div>`;
+  if (k.wahl==='deck') return `<div class="spread"><span class="muted">Deckname – Wunsch der Person vom ${d(k.wahl_am)}</span></div>`;
+  if (okName(k)) return `<div class="spread"><span>${OKCHIP} Einwilligung vom ${d(k.einwilligung)}</span><button class="btn" data-act="ok-off" data-id="${code}">Auf Deckname umstellen</button></div>`;
+  return '';
+}
+async function releaseCard(code, btn){
+  const k=S.karten.find(x=>x.code===code); if (!k) return; const neu=$('#relEl').value;
+  if (neu!==k.name && S.karten.some(x=>x.name===neu)) return toast(neu+' ist schon vergeben.');
+  btn.disabled=true;
+  try{ await q(sb.from('karten').update({name:neu, freigegeben:true}).eq('code',code)); if (neu!==k.name) await swapKasseText(code, k.name, neu);
+    toast('Freigeschaltet – Karte heißt '+neu); await loadAll(); openCard(code); }
+  catch(e){ fail(e,'Freischalten'); btn.disabled=false; }
+}
+/* Entscheidungen der Personen umsetzen, sobald die Namen entsperrt sind */
+async function applyWahl(){
+  if (!KR.key) return 0; let n=0;
+  for (const k of S.karten){
+    try{
+      if (k.wahl==='klar' && k.name_enc && S.klar[k.code]){
+        const kn=S.klar[k.code]; if (S.karten.some(x=>x!==k && x.name===kn)) continue;
+        await q(sb.from('karten').update({name:kn, name_enc:null}).eq('code',k.code)); await swapKasseText(k.code, k.name, kn); n++;
+      } else if (k.wahl==='deck' && !k.name_enc && !elOf(k.name)){
+        const el=randomEl(); if (!el) break; const alt=k.name, name_enc=await enc(alt);
+        await q(sb.from('karten').update({name:el.name, name_enc, einwilligung:null}).eq('code',k.code));
+        S.klarCache[name_enc]=alt; await swapKasseText(k.code, alt, el.name); k.name=el.name; k.name_enc=name_enc; n++;
+      }
+    }catch(e){ console.warn(e); }
+  }
+  if (n) toast(n+' '+(n===1?'Karte':'Karten')+' nach Wunsch der Person umgestellt');
+  return n;
+}
+const wahlOffen = () => S.karten.filter(k=>(k.wahl==='klar' && k.name_enc) || (k.wahl==='deck' && !k.name_enc && !elOf(k.name))).length;
+
+function okSheet(code, on){
+  const k=S.karten.find(x=>x.code===code); if (!k) return; const kn=klar(k);
+  if (!on && !KR.key){ kryptoSheet(); return; }
+  openSheet(`${sheetHead(on?'Einwilligung erfassen':'Einwilligung widerrufen')}
+    ${on ? `<div class="notice stack" style="gap:6px"><b>${esc(kn)} ist einverstanden, dass der Name offen verwendet wird?</b>
+      <span>Der Name ersetzt dann den Decknamen ${esc(k.name)}: auf der Karte, in der App, im Kassenbuch und unverschlüsselt in der Datenbank. Das heutige Datum wird als Einwilligungsdatum gespeichert. Hebe die Zustimmung (z. B. Nachricht oder Unterschrift) gut auf.</span></div>`
+         : `<div class="notice stack" style="gap:6px"><b>Einwilligung von ${esc(k.name)} widerrufen?</b>
+      <span>Die Karte bekommt sofort ein zufälliges Element als Decknamen. Der Name wird verschlüsselt und auch in den Texten im Kassenbuch ersetzt. Guthaben, Link und QR-Code bleiben gleich.</span></div>`}
+    <div class="row"><button class="btn ${on?'primary':'danger'}" data-act="${on?'ok-on-go':'ok-off-go'}" data-id="${code}">${on?'Ja, Klarname verwenden':'Ja, widerrufen'}</button><button class="btn" data-act="card" data-id="${code}">Abbrechen</button></div>`, {kind:'ok', id:code});
+}
+async function setOk(code, on, btn){
+  const k=S.karten.find(x=>x.code===code); if (!k) return; if (btn) btn.disabled=true;
+  try{
+    if (on){
+      const kn=klar(k); if (!kn) return toast('Name nicht lesbar – bitte zuerst entsperren.');
+      if (S.karten.some(x=>x!==k && x.name===kn)) return toast('Es gibt schon eine Karte mit dem Namen '+kn+'.');
+      const alt=k.name;
+      await q(sb.from('karten').update({name:kn, name_enc:null, einwilligung:new Date().toISOString(), wahl:'klar', wahl_am:new Date().toISOString(), freigegeben:true}).eq('code',code));
+      await swapKasseText(code, alt, kn); toast('Klarname für '+kn+' aktiviert');
+    } else {
+      if (!KR.key) return kryptoSheet();
+      const el=randomEl(); if (!el) return toast('Keine freien Elemente mehr.');
+      const alt=k.name, name_enc=await enc(alt);
+      await q(sb.from('karten').update({name:el.name, name_enc, einwilligung:null, wahl:'deck', wahl_am:new Date().toISOString()}).eq('code',code));
+      S.klarCache[name_enc]=alt; S.klar[code]=alt;
+      await swapKasseText(code, alt, el.name); toast('Widerrufen – Karte heißt jetzt '+el.name);
+    }
+    await loadAll(); openCard(code);
+  }catch(e){ fail(e,'Speichern'); if (btn) btn.disabled=false; }
+}
+
+/* ---------- Scanner in der Karte (Karteninhaber) ---------- */
+let hStream=null, hTimer=null;
+const isZapfCode = raw => { const t=String(raw||''); if (!/[?&]zapf(=|&|$)/.test(t)) return false; try{ const u=new URL(t); return u.host===location.host; }catch(e){ return false; } };
+function hScanOpen(){
+  openSheet(`${sheetHead('Code scannen')}
+    <div class="scanbox"><video id="hVideo" playsinline muted></video><div class="aim"></div></div>
+    <div id="hScanMsg" class="muted" style="text-align:center">Halte die Kamera auf den QR-Code am Getränkestand.</div>
+    <label class="btn" for="hScanFile">Kamera geht nicht? Foto vom Code machen</label><input id="hScanFile" type="file" accept="image/*" capture="environment" hidden>`, {kind:'hscan'});
+  $('#hScanFile').onchange = async ()=>{ const f=$('#hScanFile').files[0]; if(!f) return; $('#hScanMsg').textContent='Code wird gelesen …';
+    try{ const raw=await decodeFile(f); hHandle(raw, true); }catch(e){ $('#hScanMsg').textContent='Foto konnte nicht gelesen werden.'; } };
+  hScanStart();
+}
+async function hScanStart(){
+  try{ hStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment', width:{ideal:1280}, height:{ideal:1280}}, audio:false}); }
+  catch(e){ $('#hScanMsg').innerHTML='<b>Kamera nicht verfügbar.</b> Erlaube den Kamerazugriff oder nutze „Foto vom Code machen“.'; return; }
+  const v=$('#hVideo'); if (!v){ hScanStop(); return; } v.srcObject=hStream; await v.play().catch(()=>{});
+  const c=document.createElement('canvas'), ctx=c.getContext('2d',{willReadFrequently:true});
+  const det = ('BarcodeDetector' in window) ? (()=>{ try{ return new BarcodeDetector({formats:['qr_code']}); }catch(e){ return null; } })() : null;
+  const tick = async()=>{
+    if (!hStream || !$('#hVideo')) return hScanStop();
+    if (v.readyState>=2){ let raw=null;
+      try{ if (det){ const r=await det.detect(v); if (r[0]) raw=r[0].rawValue; }
+        else { const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)); c.width=Math.round(v.videoWidth*sc); c.height=Math.round(v.videoHeight*sc); ctx.drawImage(v,0,0,c.width,c.height); const r=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'}); if (r) raw=r.data; }
+      }catch(e){}
+      if (raw && hHandle(raw, false)) return; }
+    hTimer=setTimeout(tick, 180);
+  };
+  tick();
+}
+function hScanStop(){ clearTimeout(hTimer); if (hStream){ hStream.getTracks().forEach(t=>t.stop()); hStream=null; } }
+function hHandle(raw, fromPhoto){
+  if (isZapfCode(raw)){ hScanStop(); closeSheet(); S.zapfState={}; S.mode='zapf'; S.holderLoaded=true; render(); scrollTo(0,0); zapfGo(false); return true; }
+  if (raw){ const m=$('#hScanMsg'); if (m) m.innerHTML='<b>Das ist nicht der Code vom Getränkestand.</b> Bitte den Aushang „Getränk genommen? Hier scannen!“ scannen.'; }
+  else if (fromPhoto){ const m=$('#hScanMsg'); if (m) m.textContent='Kein QR-Code erkannt. Bitte näher ran und scharf fotografieren.'; }
+  return false;
+}
+
+/* ---------- Admins online ---------- */
+const ONLINE_MS = 2.5*60*1000;
+const isOnline = a => a && a.zuletzt_aktiv && Date.now()-new Date(a.zuletzt_aktiv).getTime() < ONLINE_MS;
+function seit(t){ const m=Math.round((Date.now()-t)/60000); if (m<60) return 'vor '+Math.max(m,1)+' Min.'; const h=Math.round(m/60); if (h<24) return 'vor '+h+' Std.';
+  return 'am '+new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' um '+new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); }
+function renderOnline(){
+  const el=$('#onlineLbl'); if (!el) return;
+  const me=(S.session?.user?.email||'').toLowerCase();
+  const others=(S.admins||[]).filter(a=>a.email.toLowerCase()!==me && isOnline(a));
+  el.hidden = S.mode!=='admin' || !others.length;
+  const rl=$('#roleLbl'); if (rl) rl.hidden = !el.hidden;
+  el.innerHTML = others.length ? `<span class="dot"></span>${others.length===1?'Admin online':others.length+' Admins online'}` : '';
+  el.title = others.map(a=>a.email).join(', ') + ' – tippen für Details';
+}
+let beatT=null;
+async function heartbeat(){
+  clearTimeout(beatT); if (S.mode!=='admin' || document.visibilityState!=='visible') return;
+  try{ await sb.rpc('admin_lebenszeichen'); const ad = await q(sb.from('admins').select('*')); S.admins=ad; renderOnline(); if (S.tab==='mehr') renderCfg(); }catch(e){ console.warn(e); }
+  beatT=setTimeout(heartbeat, 60000);
+}
+
+/* ---------- Löschprotokoll ---------- */
+async function loadPlog(){
+  S.plogErr=null;
+  try{ S.plog = await q(sb.from('protokoll').select('*').order('zeit',{ascending:false}).limit(1000)); }
+  catch(e){ S.plog=null; S.plogErr = /protokoll/.test(e.message||'') ? 'Das Protokoll ist noch nicht eingerichtet: bitte update-protokoll.sql im SQL Editor ausführen.' : 'Protokoll konnte nicht geladen werden.'; }
+  renderPlog();
+}
+function plogKarte(p){ const c=p.karte; if (!c) return ''; const k=S.karten.find(x=>x.code===c); if (k) return disp(k);
+  const kp=(S.plog||[]).find(x=>x.bereich==='Karte' && x.karte===c && x.details && x.details.name); return kp ? kp.details.name+' ('+c+')' : c; }
+function renderPlog(){
+  const out=$('#plogOut'); if (!out) return;
+  if (S.plog===undefined){ out.innerHTML='<div class="panel empty">Wird geladen …</div>'; loadPlog(); return; }
+  if (S.plogErr){ out.innerHTML=`<div class="notice">${esc(S.plogErr)}</div>`; return; }
+  if (!S.plog.length){ out.innerHTML='<div class="list"><div class="empty">Noch keine Löschungen.</div></div>'; return; }
+  out.innerHTML = `<div class="list plog">${S.plog.map(p=>{ const d=p.details||{};
+    const was = p.bereich==='Abbuchung' ? 'Abbuchung storniert' : p.bereich==='Aufladung' ? 'Zahlung gelöscht' : p.bereich==='Kassenbuch' ? 'Kassenbuch: '+esc(d.text||d.kategorie||'') : p.bereich==='Karte' ? 'Karte gelöscht' : p.bereich==='Admin' ? 'Admin entfernt: '+esc(d.email||'') : esc(p.bereich);
+    return `<div class="item"><span class="date">${fmtTs(p.zeit).replace(', ','<br>')}</span><span class="t"><b>${was}</b><small>${p.karte?esc(plogKarte(p))+' · ':''}von ${esc(p.admin||'unbekannt')}</small><small>Grund: ${p.grund?esc(p.grund):'<i>ohne Angabe</i>'}</small></span><span class="amt">${p.betrag!=null?eur(p.betrag):''}</span></div>`; }).join('')}</div>`;
+}
+
+function zapfQrSheet(){
+  camStop();
+  openSheet(`${sheetHead('Getränkestand')}
+    ${S.config.selbstbedienung?'':'<div class="notice"><b>Die Selbstbedienung ist ausgeschaltet.</b> Wer scannt, bekommt nur einen Hinweis. Einschalten unter Mehr → Karte.</div>'}
+    <div class="poster" style="padding:20px 16px;gap:10px"><div class="stripe"></div><h1 style="font-size:34px">Getränk genommen?<br>Hier scannen!</h1>
+      <canvas id="zapfQR" aria-label="QR-Code Selbstbedienung"></canvas><div class="price">${eur(S.config.preis)} pro Getränk</div><div class="stripe"></div></div>
+    <div class="row"><button class="btn" data-act="zapf-qr-aushang">Aushang drucken / als Bild</button></div>`, {kind:'zapfqr'});
+  drawZapfQR($('#zapfQR'), 720);
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l=>{ S.wake=l; }).catch(()=>{});
+}
+
+/* ---------- Storno (nur Admins) ---------- */
+// passende Einnahme im Kassenbuch zu einer Aufladung: eindeutige Zuordnung je Karte
+// (gleicher Betrag, gleiche Zahlungsart, Einnahme nicht vor der Aufladung, zeitlich nächste zuerst)
+function kasseZuAuf(b){
+  const z = x => x || 'bar', ts = x => new Date(x.created_at).getTime();
+  const A = S.buch.filter(x=>x.karte===b.karte && x.typ==='auf' && x.bezahlt!==false);
+  const K = S.kasse.filter(e=>e.karte===b.karte && e.typ==='ein' && e.kategorie==='Getränkekarten-Verkauf');
+  const pairs=[];
+  for (const x of A) for (const e of K) if (e.betrag===x.betrag && z(e.zahlart)===z(x.zahlart) && ts(e) >= ts(x)-60000) pairs.push([Math.abs(ts(e)-ts(x)), x.id, e]);
+  pairs.sort((p,q)=>p[0]-q[0]);
+  const usedA=new Set(), usedK=new Set();
+  for (const [,aid,e] of pairs){ if (usedA.has(aid) || usedK.has(e.id)) continue; usedA.add(aid); usedK.add(e.id); if (aid===b.id) return e; }
+  return null;
+}
+function stornoSheet(id){
+  const b=S.buch.find(x=>x.id===id); if (!b) return; const k=S.karten.find(x=>x.code===b.karte);
+  const back = S.sheet && S.sheet.kind==='karte' ? S.sheet.id : null;
+  const kopf = `<span>Karte: ${k?nameHTML(k):esc(b.karte)} · ${fmtTs(b.created_at)}${b.von==='Selbstbedienung'?' · Selbstbedienung':''}</span>`;
+  let html;
+  if (b.typ==='auf'){
+    const bal=balances()[b.karte]||0, rest=bal-b.betrag, ke=kasseZuAuf(b);
+    html = `<div class="notice stack" style="gap:6px"><b>Aufladung über ${eur(b.betrag)} löschen?</b>${kopf}
+      <span>${b.bezahlt===false?'Die Zahlung war noch offen. ':`Bezahlt ${zName(b.zahlart)}. `}Das Guthaben der Karte sinkt um ${eur(b.betrag)} auf ${eur(rest)}.</span>
+      ${rest<0?`<b style="color:var(--neg)">Achtung: Das Guthaben wird dadurch negativ, weil davon schon Getränke abgebucht wurden.</b>`:''}</div>
+      ${ke?`<label class="check"><input type="checkbox" id="stKasse" checked><span>Auch die Einnahme im Kassenbuch löschen („${esc(ke.text||ke.kategorie)}“, ${eur(ke.betrag)}, ${new Date(ke.datum).toLocaleDateString('de-DE')})</span></label>`:'<span class="muted" style="font-size:14px">Im Kassenbuch wurde dazu keine passende Einnahme gefunden.</span>'}
+      ${grundField('stGrund')}
+      <div class="row"><button class="btn danger" data-act="storno-go" data-id="${id}" data-back="${back||''}" data-kasse="${ke?ke.id:''}">Ja, löschen</button><button class="btn" data-act="${back?'card':'close'}" data-id="${back||''}">Abbrechen</button></div>`;
+  } else {
+    html = `<div class="notice stack" style="gap:6px"><b>${b.anzahl>1?b.anzahl+' Getränke':'Getränk'} über ${eur(b.betrag)} stornieren?</b>${kopf}
+      <span>Der Betrag wird der Karte wieder gutgeschrieben. Die Abbuchung wird gelöscht.</span></div>
+      ${grundField('stGrund')}
+      <div class="row"><button class="btn danger" data-act="storno-go" data-id="${id}" data-back="${back||''}">Ja, stornieren</button><button class="btn" data-act="${back?'card':'close'}" data-id="${back||''}">Abbrechen</button></div>`;
+  }
+  openSheet(`${sheetHead(b.typ==='auf'?'Zahlung löschen':'Abbuchung stornieren')}${html}`, {kind:'storno', id});
+}
+
+/* ---------- Selbstbedienung ---------- */
+const OKSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const zapfURL = () => BASE + '?zapf=1';
+function renderZapf(){
+  const box=$('#zapfBox'), d=S.holderData, z=S.zapfState||(S.zapfState={});
+  const adm = S.session ? `<button class="btn link" data-act="to-admin">Zur Admin-Ansicht</button>` : `<button class="btn link" data-act="to-login">Admin-Anmeldung</button>`;
+  const tail = `<div class="row" style="justify-content:center"><button class="btn link" data-act="zapf-card">Zu meiner Karte</button>${adm}</div>`;
+  if (!S.holder){
+    box.innerHTML = `<h2>Getränk nehmen</h2><div class="notice stack" style="gap:8px"><b>Auf diesem Handy ist noch keine Getränkekarte gespeichert.</b>
+      <span>Öffne einmal den persönlichen Link deiner Karte (aus WhatsApp oder E-Mail) <b>in diesem Browser</b>. Danach bucht ein Scan des QR-Codes automatisch ab.</span>
+      <span class="muted">iPhone: Hast du deine Karte als Symbol auf dem Home-Bildschirm? Dann öffne die Karte dort, tippe auf „Getränk nehmen – Code scannen“ und scanne diesen Aushang noch einmal.</span></div>
+      ${adm}`; return;
+  }
+  if (!S.holderLoaded || (z.busy && !z.done)){ box.innerHTML = `<div class="panel empty">${z.busy?'Getränk wird abgebucht …':'Karte wird geladen …'}</div>`; return; }
+  if (!d){ box.innerHTML = `<h2>Getränk nehmen</h2><div class="notice">Deine gespeicherte Karte wurde nicht gefunden. Öffne deinen persönlichen Link bitte noch einmal.</div>${tail}`; return; }
+  const who = `<div class="who"><div><div class="label">Karte</div><b style="font-size:20px">${esc(d.name)}</b></div><div class="bal"><div class="label" style="font-family:var(--f-body)">Guthaben</div>${eur(d.guthaben)}</div></div>`;
+  const again = d.selbstbedienung && d.aktiv && d.freigegeben!==false && d.guthaben>=d.preis
+    ? `<button class="btn primary wide go" data-act="zapf-again" ${z.busy?'disabled':''}>${z.busy?'Wird abgebucht …':'Noch ein Getränk (−'+eur(d.preis)+')'}</button>` : '';
+  if (z.done){
+    const r=z.done;
+    box.innerHTML = `<div class="done" role="status"><div class="ok">${OKSVG}</div><b style="font-size:20px">Abgebucht – Prost!</b>
+      <span class="big neg">−${eur(r.betrag)}</span><span class="muted">${esc(d.name)} · Restguthaben ${eur(d.guthaben)}</span></div>
+      ${z.err?`<div class="notice">${esc(z.err)}</div>`:''}
+      <span class="muted" style="text-align:center;font-size:14px">Versehentlich abgebucht? Sag an der Getränkekasse Bescheid, dort wird es storniert.</span>
+      ${again}${tail}`; return;
+  }
+  const msg = z.err ? esc(z.err)
+    : !d.selbstbedienung ? 'Die Selbstbedienung ist gerade ausgeschaltet. Bitte an der Kasse abbuchen lassen.'
+    : !d.aktiv ? '<b>Deine Karte ist gesperrt.</b> Bitte wende dich an die Getränkekasse.'
+    : d.freigegeben===false ? 'Deine Karte ist noch nicht freigeschaltet.'
+    : d.guthaben < d.preis ? 'Dein Guthaben reicht für kein Getränk mehr. Lade die Karte an der Kasse auf.' : '';
+  box.innerHTML = `<h2>Getränk nehmen</h2>${who}${msg?`<div class="notice">${msg}</div>`:''}${msg && !z.err ? '' : again}${tail}`;
+}
+async function zapfGo(bewusst){
+  const z=S.zapfState||(S.zapfState={}); if (z.busy) return; z.busy=true; z.err=null; renderZapf();
+  try{
+    const r = await q(sb.rpc('selbst_abbuchen',{p_code:S.holder.k, p_token:S.holder.t, p_anzahl:1, p_bewusst:!!bewusst}));
+    if (!r.ok){
+      z.err = r.fehler==='guthaben' ? 'Guthaben reicht nicht: noch '+eur(r.guthaben)+', ein Getränk kostet '+eur(r.betrag)+'.'
+        : r.fehler==='zu_schnell' ? 'Gerade eben wurde schon abgebucht – deshalb nicht noch einmal. Für ein weiteres Getränk auf „Noch ein Getränk“ tippen.'
+        : r.fehler==='aus' ? 'Die Selbstbedienung ist gerade ausgeschaltet.'
+        : r.fehler==='deaktiviert' ? 'Deine Karte ist gesperrt.'
+        : r.fehler==='nicht_freigegeben' ? 'Deine Karte ist noch nicht freigeschaltet.' : 'Karte nicht gefunden.';
+      if (navigator.vibrate) try{navigator.vibrate([80,60,80])}catch(e){}
+    } else {
+      z.done = {...r, ts:Date.now()}; if (navigator.vibrate) try{navigator.vibrate(60)}catch(e){}
+      S.holderData.guthaben = r.guthaben;
+    }
+  }catch(e){ z.err = /selbst_abbuchen|function/i.test(e.message||'') ? 'Die Selbstbedienung ist noch nicht eingerichtet.' : 'Keine Verbindung. Bitte erneut versuchen.'; }
+  finally{ z.busy=false; try{ history.replaceState(null,'',BASE); }catch(e){} renderZapf(); }
+}
+function renderPoster(){
+  const th=themeOf(S.config);
+  $('#posterBox').innerHTML = `<div class="poster" id="poster"><div class="stripe"></div>
+    <div class="pbody">
+    <div class="label" style="color:#555">${esc(S.config.einheit||'')}</div>
+    <h1>Getränk genommen?<br>Hier scannen!</h1>
+    <canvas id="posterQR" aria-label="QR-Code Selbstbedienung"></canvas>
+    <div class="price">${eur(S.config.preis)} pro Getränk</div></div>
+    <div class="stripe"></div></div>
+    ${S.config.selbstbedienung?'':'<div class="notice noprint" style="margin-top:12px">Die Selbstbedienung ist noch ausgeschaltet. Schalte sie unter Mehr ein, bevor du den Aushang aufhängst.</div>'}
+    <p class="muted noprint" style="text-align:center;font-size:13px">Der QR-Code führt zu: ${esc(zapfURL())}</p>`;
+  drawZapfQR($('#posterQR'), 720);
+}
+async function posterPNG(){
+  const W=1240,H=1754,c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+  const stripe=y=>{ x.save(); x.beginPath(); x.rect(70,y,W-140,44); x.clip(); x.fillStyle='#F2B705'; x.fillRect(70,y,W-140,44); x.fillStyle='#111'; for(let i=0;i<W+88;i+=88){ x.beginPath(); x.moveTo(i+44,y); x.lineTo(i+88,y); x.lineTo(i+44,y+44); x.lineTo(i,y+44); x.fill(); } x.restore(); };
+  stripe(60); stripe(H-104);
+  x.textAlign='center';
+  x.fillStyle='#555'; x.font='600 34px Barlow, sans-serif'; x.fillText((S.config.einheit||'').toUpperCase(), W/2, 180);
+  x.fillStyle='#000'; x.font='700 100px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText('Getränk genommen?', W/2, 290); x.fillText('Hier scannen!', W/2, 395);
+  const Q=980; const q=document.createElement('canvas'); await drawZapfQR(q, Q); x.imageSmoothingEnabled=false; x.drawImage(q,(W-Q)/2,440,Q,Q);
+  x.fillStyle='#000'; x.font='600 64px "IBM Plex Mono", monospace'; x.fillText(eur(S.config.preis)+' pro Getränk', W/2, 1530);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')); download(blob,'Aushang-Selbstbedienung.png');
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(html, meta){ const pn=$('#sheetPanel'), keep=!$('#sheet').hidden && S.sheet && meta && S.sheet.kind===meta.kind && S.sheet.id===meta.id ? pn.scrollTop : 0; S.sheet=meta||{kind:'form'}; pn.innerHTML=html; $('#sheet').hidden=false; document.body.classList.add('locked'); pn.scrollTop=keep; }
+function closeSheet(){ if (typeof hScanStop==='function') hScanStop(); if (S.wake){ try{ S.wake.release(); }catch(e){} S.wake=null; } document.body.classList.remove('locked'); $('#sheet').hidden=true; $('#sheetPanel').innerHTML=''; S.sheet=null; }
+const sheetHead = t => `<div class="spread"><h2>${t}</h2><button class="btn" data-act="close">Schließen</button></div>`;
+
+function entryForm(pre){
+  const kats = t => (t==='ein'?KAT_IN:KAT_OUT).map(k=>`<option>${k}</option>`).join('');
+  openSheet(`${sheetHead(pre && pre.kat===ANF ? 'Anfangsbestand buchen' : 'Neue Buchung')}${pre && pre.kat===ANF ? '<div class="notice">Trag hier das Bargeld ein, das schon in der Kasse ist. Es zählt zum Kassenstand, aber nicht zu den Einnahmen.</div>' : ''}
+    <form id="entryForm" class="stack" style="gap:14px">
+      <div class="seg" role="group" aria-label="Art"><button type="button" class="out" data-typ="aus" aria-pressed="true">Ausgabe</button><button type="button" class="in" data-typ="ein" aria-pressed="false">Einnahme</button></div>
+      <div class="grid2">
+        <div class="field"><label class="label" for="eBetrag">Betrag (€)</label><input id="eBetrag" inputmode="decimal" class="num" placeholder="0,00" required></div>
+        <div class="field"><label class="label" for="eDatum">Datum</label><input id="eDatum" type="date" value="${today()}" required></div>
+      </div>
+      <div class="field"><label class="label" for="eKat">Kategorie</label><select id="eKat">${kats('aus')}</select></div>
+      <div class="field"><span class="label">Bezahlt per</span>${zahlSeg('eZahl')}</div>
+      <div class="field"><label class="label" for="eText">Beschreibung</label><input id="eText" maxlength="120" placeholder="z. B. 3 Kisten Wasser, 2 Kisten Cola"></div>
+      <div class="field"><span class="label">Kassenzettel</span><div class="photo"><img id="ePrev" alt="" hidden><label class="btn" for="eFoto">Foto aufnehmen</label><input id="eFoto" type="file" accept="image/*" capture="environment" hidden><span class="muted" id="eFotoLbl">Kein Beleg</span></div></div>
+      <button class="btn primary wide" type="submit" id="eSave">Buchung speichern</button>
+    </form>`);
+  const f=$('#entryForm'); f.dataset.typ='aus';
+  f.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ f.dataset.typ=b.dataset.typ; f.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#eKat').innerHTML=kats(b.dataset.typ); });
+  if (pre){ f.querySelector('[data-typ="'+pre.typ+'"]').click(); if (pre.kat) $('#eKat').value=pre.kat; if (pre.text) $('#eText').value=pre.text; }
+  let foto=null; const fi=$('#eFoto');
+  fi.onchange = async()=>{ const file=fi.files[0]; if(!file) return; $('#eFotoLbl').textContent='Wird vorbereitet …';
+    try{ foto=await compress(file); $('#ePrev').src=URL.createObjectURL(foto); $('#ePrev').hidden=false; $('#eFotoLbl').textContent='Beleg bereit'; }catch(e){ $('#eFotoLbl').textContent='Foto konnte nicht gelesen werden'; } };
+  f.onsubmit = async ev=>{
+    ev.preventDefault(); const betrag=toCents($('#eBetrag').value);
+    if (!(betrag>0)){ toast('Bitte einen Betrag größer 0 eingeben.'); return; }
+    const btn=$('#eSave'); btn.disabled=true; btn.textContent='Speichert …';
+    try{
+      let beleg=null;
+      if (foto){ const path = today().slice(0,7)+'/'+crypto.randomUUID()+'.jpg'; await q(sb.storage.from('belege').upload(path, foto, {contentType:'image/jpeg'})); beleg=path; }
+      await q(sb.from('kasse').insert({typ:f.dataset.typ, betrag, datum:$('#eDatum').value||today(), kategorie:$('#eKat').value, zahlart:zahlOf('eZahl'), text:$('#eText').value.trim()||null, beleg}));
+      closeSheet(); toast('Buchung gespeichert'); loadAll();
+    }catch(e){ fail(e); btn.disabled=false; btn.textContent='Buchung speichern'; }
+  };
+}
+
+async function entryDetail(id){
+  const e=S.kasse.find(x=>x.id===id); if(!e) return;
+  openSheet(`${sheetHead(e.typ==='ein'?'Einnahme':'Ausgabe')}
+    <div class="spread"><span class="num ${e.typ==='ein'?'pos':'neg'}" style="font-size:30px;font-weight:600">${e.typ==='ein'?'+':'−'}${eur(e.betrag)}</span><span class="muted num">${new Date(e.datum).toLocaleDateString('de-DE')}</span></div>
+    <div><div class="label">Kategorie</div>${esc(e.kategorie)}</div>
+    ${e.text?`<div><div class="label">Beschreibung</div>${esc(e.text)}</div>`:''}
+    ${e.von?`<div><div class="label">Eingetragen von</div>${esc(e.von)}</div>`:''}
+    <div id="belegBox">${e.beleg?'<div class="label">Kassenzettel</div><div class="muted">Wird geladen …</div>':'<div class="muted">Kein Beleg hinterlegt.</div>'}</div>
+    ${grundField('keGrund')}
+    <button class="btn danger" data-act="del-entry" data-id="${e.id}">Buchung löschen</button>`);
+  if (e.beleg){ try{ const d=await q(sb.storage.from('belege').createSignedUrl(e.beleg, 3600)); $('#belegBox').innerHTML=`<div class="label">Kassenzettel</div><a href="${d.signedUrl}" target="_blank" rel="noopener"><img class="receipt" src="${d.signedUrl}" alt="Kassenzettel"></a>`; }catch(err){ $('#belegBox').innerHTML='<div class="muted">Beleg konnte nicht geladen werden.</div>'; } }
+}
+
+function cardForm(){
+  if (!hasKrypto() || !KR.key){ kryptoSheet('new-card'); return; }
+  const els = freeEls();
+  openSheet(`${sheetHead('Neue Getränkekarte')}
+    <form id="cardForm" class="stack" style="gap:14px">
+      <div class="seg3" role="group" aria-label="Art der Karte"><button type="button" data-mode="neu" aria-pressed="true">Neu verkauft</button><button type="button" data-mode="alt" aria-pressed="false">Bestehende übernehmen</button><button type="button" data-mode="leer" aria-pressed="false">Leer anlegen</button></div>
+      <div class="field"><label class="label" for="cName">Name der Person</label><input id="cName" maxlength="60" required placeholder="Vor- und Nachname" autocomplete="off"><small class="muted" id="cNameHint">${LOCK} Wird auf diesem Gerät verschlüsselt. In der Datenbank steht nur das Element.</small></div>
+      <div class="notice">Die Person entscheidet beim ersten Öffnen ihres Links selbst: Klarname (Einwilligung) oder Deckname. Erst dann wird die Karte freigeschaltet.</div>
+      <div class="field" id="cElRow"><label class="label" for="cEl">Element (Deckname auf der Karte)</label><select id="cEl"><option value="">Zufällig aus der Empfehlungsliste</option>${elOptions(els)}</select>
+        <small class="muted">Nicht nach Initialen wählen (Neumann ≠ Neon), sonst ist der Deckname leicht zu durchschauen.</small></div>
+      <div class="notice" id="cLeerInfo" hidden>Die Karte wird ohne Guthaben angelegt. Link und QR-Code kannst du sofort verschicken. Restguthaben oder eine Aufladung buchst du später in der Karte über „+ Aufladen“.</div>
+      <div class="field" id="cWertRow"><label class="label" for="cWert" id="cWertLbl">Wert (€)</label><input id="cWert" inputmode="decimal" class="num" value="${centsIn(S.config.wert)}"></div>
+      <label class="check" id="cPaidRow"><input type="checkbox" id="cPaid" checked><span>Bezahlt – als Einnahme ins Kassenbuch eintragen. Ohne Haken bleibt die Zahlung offen und kann später nachgebucht werden.</span></label>
+      <div class="field" id="cZahlRow"><span class="label">Bezahlt per</span>${zahlSeg('cZahl')}</div>
+      <div class="notice" id="cAltInfo" hidden>Für Karten, die schon vor der App verkauft und bezahlt wurden. Das Restguthaben kommt auf die neue digitale Karte, ins Kassenbuch wird nichts gebucht, weil das Geld schon im Anfangsbestand steckt.</div>
+      <button class="btn primary wide" type="submit" id="cSave">Karte anlegen</button>
+    </form>`);
+  const f=$('#cardForm'); f.dataset.mode='neu';
+  $('#cPaid').addEventListener('change', ()=>{ $('#cZahlRow').hidden=!$('#cPaid').checked; });
+  f.querySelectorAll('.seg3 button').forEach(b=>b.onclick=()=>{ f.dataset.mode=b.dataset.mode; f.querySelectorAll('.seg3 button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const alt=b.dataset.mode==='alt', leer=b.dataset.mode==='leer'; $('#cWertLbl').textContent = alt?'Restguthaben (€)':'Wert (€)'; $('#cWertRow').hidden=leer; $('#cPaidRow').hidden=alt||leer; $('#cAltInfo').hidden=!alt; $('#cLeerInfo').hidden=!leer; $('#cZahlRow').hidden=alt||leer||!$('#cPaid').checked; $('#cSave').textContent = alt?'Karte übernehmen':(leer?'Leere Karte anlegen':'Karte anlegen'); if (alt) $('#cWert').select(); });
+  f.onsubmit = async ev=>{
+    ev.preventDefault(); const name=$('#cName').value.trim(), wert=toCents($('#cWert').value), alt=f.dataset.mode==='alt', leer=f.dataset.mode==='leer';
+    const ok=false;
+    if (ok && !name){ toast('Bitte einen Namen angeben.'); return; }
+    if (ok && S.karten.some(k=>k.name===name)){ toast('Es gibt schon eine Karte mit dem Namen '+name+'.'); return; }
+    const el = ok ? null : ($('#cEl').value ? elOf($('#cEl').value) : randomEl());
+    if (!ok && !el){ toast('Alle 118 Elemente sind vergeben.'); return; }
+    if (!ok && S.karten.some(k=>k.name===el.name)){ toast(el.name+' ist schon vergeben.'); return; }
+    if (!ok && !KR.key){ toast('Bitte zuerst die Namen entsperren oder „Einwilligung liegt vor“ ankreuzen.'); return; }
+    const show = ok ? name : el.name;
+    const row = async () => ({name:el.name, name_enc:await enc(name), freigegeben:false});
+    if (leer){
+      if (!name){ toast('Bitte einen Namen angeben.'); return; }
+      $('#cSave').disabled=true; const code=newCode();
+      try{ await q(sb.from('karten').insert({code, ...(await row()), wert:S.config.wert})); closeSheet(); toast('Leere Karte angelegt'); await loadAll(); openCard(code); }
+      catch(e){ fail(e); $('#cSave').disabled=false; }
+      return;
+    }
+    if (!name || !(wert>0)){ toast(alt?'Name und Restguthaben angeben.':'Name und Wert angeben.'); return; }
+    $('#cSave').disabled=true; const code=newCode();
+    try{
+      await q(sb.from('karten').insert({code, ...(await row()), wert: alt ? Math.max(wert, S.config.wert) : wert}));
+      const paid = alt || $('#cPaid').checked, z = zahlOf('cZahl');
+      await q(sb.from('buchungen').insert(alt ? {karte:code, typ:'auf', betrag:wert} : paid ? {karte:code, typ:'auf', betrag:wert, zahlart:z} : {karte:code, typ:'auf', betrag:wert, bezahlt:false}));
+      if (paid && !alt) await q(sb.from('kasse').insert({typ:'ein', betrag:wert, datum:today(), kategorie:'Getränkekarten-Verkauf', text:'Getränkekarte – '+show, karte:code, zahlart:z}));
+      closeSheet(); toast((alt?'Karte mit '+eur(wert)+' übernommen':'Karte angelegt')+' – '+show); await loadAll(); openCard(code);
+    }catch(e){ fail(e); $('#cSave').disabled=false; }
+  };
+}
+
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function sentBtn(k){
+  if (k.aktiv && k.verschickt) return `<button class="sent on" data-act="sent-off" data-id="${k.code}" title="Verschickt am ${fmtTs(k.verschickt)} – tippen zum Sperren" aria-label="Verschickt. Tippen, um die Karte zu sperren">${CHECK}</button>`;
+  if (!k.aktiv) return `<button class="sent off" data-act="card" data-id="${k.code}" title="Gesperrt" aria-label="Gesperrt">${CHECK}</button>`;
+  return `<span class="sent" title="Noch nicht verschickt" aria-label="Noch nicht verschickt"></span>`;
+}
+async function markSent(code){
+  const k=S.karten.find(x=>x.code===code); if (!k) return;
+  try{ const ts=new Date().toISOString(); await q(sb.from('karten').update({verschickt:ts}).eq('code',code)); k.verschickt=ts; renderKarten(); if (S.sheet && S.sheet.kind==='karte' && S.sheet.id===code) openCard(code); }
+  catch(e){ console.warn(e); if (/verschickt/.test(e.message||'')) toast('Haken konnte nicht gespeichert werden: bitte update-verschickt.sql ausführen.'); }
+}
+function elOverview(){
+  const locked = hasKrypto() && !KR.key && S.karten.some(k=>k.name_enc);
+  const byName = Object.fromEntries(S.karten.map(k=>[k.name,k]));
+  const row = e => { const k=byName[e.name];
+    const who = !k ? '<span class="muted">frei</span>' : (klar(k)&&klar(k)!==k.name ? esc(klar(k)) : k.name_enc ? `<span class="muted">${LOCK} gesperrt</span>` : '<span class="muted">–</span>');
+    const st = !k ? '' : k.freigegeben===false ? (k.wahl==='deck'?' <span class="chip" style="color:var(--on-amber);background:var(--amber);border-color:var(--amber)">freischalten</span>':' <span class="chip">wartet</span>') : !k.aktiv ? ' <span class="chip" style="color:var(--neg);border-color:var(--neg)">gesperrt</span>' : '';
+    return `<tr ${k?`data-act="card" data-id="${k.code}" style="cursor:pointer"`:''}><td class="num">${e.nr}</td><td><b>${e.sym}</b></td><td>${e.name}${e.name==='Radon'||e.name==='Uran'?' <span class="muted">(gezielt)</span>':''}</td><td>${who}${st}</td></tr>`; };
+  const emp = ELEMENTE.filter(e=>EMPFOHLEN.includes(e.name)), weitere = ELEMENTE.filter(e=>!EMPFOHLEN.includes(e.name) && byName[e.name]);
+  const klarK = S.karten.filter(okName);
+  const used = emp.filter(e=>byName[e.name]).length;
+  openSheet(`${sheetHead('Decknamen-Übersicht')}
+    ${locked?`<div class="notice">${LOCK} Die echten Namen sind gesperrt. <button class="btn" data-act="krypto">Entsperren</button></div>`:''}
+    <span class="muted">${used} von ${emp.length} empfohlenen Elementen vergeben. Tippe auf eine Zeile, um die Karte zu öffnen.</span>
+    <div class="tscroll"><table class="rtable" style="min-width:0"><thead><tr><th>Nr.</th><th>Symbol</th><th>Element</th><th>Vergeben an</th></tr></thead><tbody>${emp.map(row).join('')}</tbody></table></div>
+    ${weitere.length?`<h3>Weitere vergebene Elemente</h3><div class="tscroll"><table class="rtable" style="min-width:0"><tbody>${weitere.map(row).join('')}</tbody></table></div>`:''}
+    ${klarK.length?`<h3>Karten mit Klarname (Einwilligung)</h3><div class="list">${klarK.map(k=>`<button class="item" data-act="card" data-id="${k.code}"><span class="date">${k.code}</span><span class="t"><b>${esc(k.name)}</b></span><span>${OKCHIP}</span></button>`).join('')}</div>`:''}`, {kind:'elov'});
+}
+
+function confirmDeact(code){
+  const k=S.karten.find(x=>x.code===code); if (!k) return;
+  openSheet(`${sheetHead('Karte sperren')}
+    <div class="notice stack" style="gap:6px"><b>Karte von ${esc(disp(k))} wirklich inaktivieren?</b>
+    <span>Die Karte bleibt mit Guthaben und Verlauf erhalten, kann aber nicht mehr zum Abbuchen benutzt werden. Du kannst sie jederzeit wieder aktivieren.</span></div>
+    <div class="row"><button class="btn danger" data-act="deact-go" data-id="${code}">Ja, inaktivieren</button><button class="btn" data-act="close">Abbrechen</button></div>`, {kind:'confirm', id:code});
+}
+
+function openCard(code){
+  const k=S.karten.find(x=>x.code===code); if(!k) return;
+  const bal=balances()[code]||0, hist=S.buch.filter(b=>b.karte===code).sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  const canShare = !!navigator.share;
+  const kn = klar(k);
+  openSheet(`${sheetHead('Karte')}
+    ${kn && kn!==k.name ? `<div class="spread"><span class="label">Gehört</span><b>${esc(kn)}</b></div>` : k.name_enc ? `<div class="spread"><span class="lock">${LOCK} Name verschlüsselt</span><button class="btn" data-act="krypto">Entsperren</button></div>` : ''}
+    ${wahlPanel(k)}
+    ${!okName(k) && !k.name_enc && !elOf(k.name) ? `<div class="notice">Diese Karte hat noch einen Klarnamen in der Datenbank. Unter „Mehr → Datenschutz“ auf Element-Decknamen umstellen.</div>` : ''}
+    ${cardHTML(code, k.name, bal, k.aktiv)}
+    <div class="panel stack">
+      <span class="label">Karte verschicken</span>
+      ${k.verschickt ? `<div class="sentInfo"><span class="sent ${k.aktiv?'on':'off'}">${CHECK}</span><span>${k.aktiv?'Verschickt am '+fmtTs(k.verschickt):'Gesperrt (zuletzt verschickt am '+fmtTs(k.verschickt)+')'}</span></div>` : '<span class="muted">Noch nicht verschickt.</span>'}
+      <div class="row">${canShare?`<button class="btn primary" data-act="share" data-id="${code}">Link teilen (WhatsApp …)</button>`:''}<button class="btn ${canShare?'':'primary'}" data-act="copy-msg" data-id="${code}">Nachricht kopieren</button><button class="btn" data-act="save-img" data-id="${code}">Als Bild</button></div>
+    </div>
+    ${openPay()[code] ? `<div class="notice stack" style="gap:8px"><b>Noch nicht bezahlt: ${eur(openPay()[code])}</b><span>Sobald das Geld da ist, hier nachbuchen. Es wird dann als Einnahme ins Kassenbuch eingetragen.</span><button class="btn primary" data-act="pay-open" data-id="${code}">Zahlung nachbuchen</button></div>` : ''}
+    ${k.aktiv && !hist.length ? `<div class="notice">Diese Karte hat noch kein Guthaben. Über „+ Aufladen“ kannst du ein Restguthaben von einer alten Karte übernehmen oder neu aufladen.</div>` : ''}
+    <div class="row" id="topupRow">${k.aktiv?`<button class="btn amber" data-act="topup" data-id="${code}">+ Aufladen</button><button class="btn danger" data-act="deact" data-id="${code}">Inaktivieren</button>`:`<button class="btn" data-act="react" data-id="${code}">Wieder aktivieren</button>`}</div>
+    <h3>Verlauf</h3>${hist.length?'<span class="muted" style="font-size:14px">Falsche Buchung? Antippen zum Stornieren bzw. Löschen.</span>':''}${histHTML(hist, true)}
+    <div class="panel stack" style="margin-top:8px"><h3>Karte löschen</h3>
+      <span class="muted">Die Karte und ihr Verlauf werden endgültig entfernt, der Link funktioniert dann nicht mehr. Einnahmen im Kassenbuch bleiben erhalten.${bal>0?` <b>Achtung: Auf der Karte sind noch ${eur(bal)} Guthaben.</b>`:''}${openPay()[code]?` <b>Achtung: ${eur(openPay()[code])} sind noch nicht bezahlt.</b>`:''}</span>
+      ${(()=>{ const ks=S.kasse.filter(e=>e.karte===code), sum=ks.reduce((a,e)=>a+(e.typ==='ein'?e.betrag:-e.betrag),0);
+        return ks.length ? `<label class="check"><input type="checkbox" id="delKasse"><span>Auch die ${ks.length===1?'Einnahme':ks.length+' Einnahmen'} dieser Karte aus dem Kassenbuch löschen (${eur(sum)}). Nur bei Testkarten oder Fehlbuchungen.</span></label>` : ''; })()}
+      ${grundField('cdGrund')}
+      <button class="btn danger" data-act="del-card" data-id="${code}">Karte löschen</button></div>`, {kind:'karte', id:code});
+  paintQRs($('#sheetPanel'));
+}
+const shareText = k => { const kn=klar(k); return `Hallo${kn?' '+kn:''}, hier ist deine digitale Getränkekarte${okName(k)?'':' „'+k.name+'“'} (${S.config.einheit}):\n${cardLink(k)}\n\nLink öffnen und über „Teilen“ bzw. ⋮ → „Zum Home-Bildschirm“ aufs Handy legen. Dann einfach den QR-Code an der Getränkeausgabe zeigen.`; };
+
+/* ---------- Scannen ---------- */
+let stream=null, scanTimer=null, busy=false;
+async function camStart(){
+  S.lastScan=null; renderScan();
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment', width:{ideal:1280}, height:{ideal:1280}}, audio:false});
+  }catch(e){ toast('Kamera nicht verfügbar. Nutze „Foto vom Code machen“.'); return; }
+  const v=$('#video'); v.srcObject=stream; await v.play().catch(()=>{});
+  $('#scanBox').hidden=false; $('#camBtn').hidden=true; $('#camStop').hidden=false;
+  const c=document.createElement('canvas'), ctx=c.getContext('2d',{willReadFrequently:true});
+  const det = ('BarcodeDetector' in window) ? (()=>{ try{ return new BarcodeDetector({formats:['qr_code']}); }catch(e){ return null; } })() : null;
+  const tick = async()=>{
+    if (!stream) return;
+    if (!busy && v.readyState>=2){
+      let raw=null;
+      try{
+        if (det){ const r=await det.detect(v); if (r[0]) raw=r[0].rawValue; }
+        else { const s=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)); c.width=Math.round(v.videoWidth*s); c.height=Math.round(v.videoHeight*s); ctx.drawImage(v,0,0,c.width,c.height); const r=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'}); if (r) raw=r.data; }
+      }catch(e){}
+      const code=parseCode(raw);
+      if (code){ camStop(); await book(code); return; }
+    }
+    scanTimer=setTimeout(tick, 180);
+  };
+  tick();
+}
+function camStop(){ clearTimeout(scanTimer); if (stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('#scanBox').hidden=true; $('#camBtn').hidden=false; $('#camStop').hidden=true; }
+async function loadImage(file){ if ('createImageBitmap' in window){ try{ return await createImageBitmap(file); }catch(e){} } return await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(file); }); }
+async function decodeFile(file){
+  const img=await loadImage(file);
+  for (const max of [1000,1600,700]){
+    const s=Math.min(1,max/Math.max(img.width,img.height)), w=Math.round(img.width*s), h=Math.round(img.height*s);
+    const c=document.createElement('canvas'); c.width=w; c.height=h; const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(img,0,0,w,h);
+    const r=jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'}); if (r && r.data) return r.data;
+  }
+  return null;
+}
+async function compress(file){
+  const img=await loadImage(file), s=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));
+}
+async function book(code){
+  if (busy) return; busy=true;
+  try{
+    const r = await q(sb.rpc('abbuchen',{p_code:code, p_anzahl:S.qty}));
+    if (!r.ok){
+      S.lastScan = r.fehler==='nicht_gefunden' ? {err:'Karte '+code+' nicht gefunden.', hint:'Code prüfen oder erneut scannen.'}
+        : r.fehler==='deaktiviert' ? {err:'Die Karte von '+scanName({...r,code})+' ist deaktiviert.'}
+        : r.fehler==='nicht_freigegeben' ? {err:'Karte noch nicht freigeschaltet.', hint: r.wahl==='deck' ? 'Deckname gewünscht – Karte öffnen und freischalten.' : 'Die Person hat im Link noch nicht gewählt (Klarname oder Deckname).'}
+        : {err:'Guthaben reicht nicht.', hint:scanName({...r,code})+' hat noch '+eur(r.guthaben)+', benötigt werden '+eur(r.betrag)+'.'};
+      if (navigator.vibrate) try{navigator.vibrate([80,60,80])}catch(e){}
+    } else {
+      S.lastScan = {...r, code, ts:Date.now()}; S.qty=1; if (navigator.vibrate) try{navigator.vibrate(60)}catch(e){}
+      loadAll();
+    }
+  }catch(e){ S.lastScan={err:'Abbuchen fehlgeschlagen.', hint:e.message||'Verbindung prüfen.'}; }
+  finally{ busy=false; renderScan(); }
+}
+
+/* ---------- Export & Bild ---------- */
+function download(blob, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); }
+async function cardImage(k){
+  const W=1080,H=1500,c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const th=themeOf(S.config), L=isLight(th.farbe), ink=L?'#16201C':'#EEF3F0', mut=L?'#56625C':'#A9B8B1', kind=L&&isLight(th.akzent)?'#16201C':th.akzent;
+  x.fillStyle=th.farbe; x.fillRect(0,0,W,H);
+  for (let i=-H;i<W+H;i+=60){ x.fillStyle=th.akzent; x.beginPath(); x.moveTo(i,0); x.lineTo(i+30,0); x.lineTo(i,30); x.lineTo(i-30,30); x.fill(); }
+  let tw = W-160;
+  if (th.logo){ const im=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=th.logo; });
+    if (im){ const s=Math.min(200/im.width,200/im.height), w=im.width*s, h=im.height*s; x.drawImage(im, W-80-w, 80, w, h); tw = W-160-220; } }
+  x.fillStyle=kind; x.font='600 44px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText('GETRÄNKEKARTE',80,130);
+  const el=elOf(k.name); let nx=80;
+  if (el){ x.strokeStyle=kind; x.lineWidth=5; x.strokeRect(82,160,96,96);
+    x.fillStyle=mut; x.font='500 22px "IBM Plex Mono", monospace'; x.fillText(String(el.nr),92,186);
+    x.fillStyle=ink; x.font='700 52px "Barlow Condensed", Arial Narrow, sans-serif'; x.textAlign='center'; x.fillText(el.sym,130,240); x.textAlign='left'; nx=206; tw-=126; }
+  x.fillStyle=ink; x.font='700 92px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText(k.name,nx,235,tw);
+  x.fillStyle=mut; x.font='500 36px Barlow, sans-serif'; x.fillText(S.config.einheit||'',80,295,tw);
+  x.fillStyle='#fff'; x.fillRect(110,350,W-220,W-220);
+  const qc=document.createElement('canvas'); drawQR(qc,qrText(k.code),W-260); x.imageSmoothingEnabled=false; x.drawImage(qc,130,370,W-260,W-260);
+  x.fillStyle=mut; x.font='500 30px "IBM Plex Mono", monospace'; x.fillText('CODE',80,1310);
+  x.fillStyle=ink; x.font='600 64px "IBM Plex Mono", monospace'; x.fillText(k.code.split('').join(' '),80,1385);
+  return await new Promise(r=>c.toBlob(r,'image/png'));
+}
+function saveCSV(kind){
+  const qv=v=>'"'+String(v??'').replace(/"/g,'""')+'"', n=c=>((c||0)/100).toFixed(2).replace('.',','); let rows;
+  if (kind==='kasse'){ rows=[['Datum','Art','Kategorie','Beschreibung','Betrag','Zahlart','Beleg','Eingetragen von']];
+    [...S.kasse].sort((a,b)=>a.datum.localeCompare(b.datum)||a.created_at.localeCompare(b.created_at)).forEach(e=>rows.push([e.datum,e.typ==='ein'?'Einnahme':'Ausgabe',e.kategorie,e.text,(e.typ==='ein'?'':'-')+n(e.betrag),zName(e.zahlart),e.beleg?'ja':'nein',e.von]));
+  } else { const byCode=Object.fromEntries(S.karten.map(k=>[k.code,k])); rows=[['Zeitpunkt','Karte','Element','Name','Art','Anzahl','Betrag','Zahlart','Von']];
+    [...S.buch].sort((a,b)=>a.created_at.localeCompare(b.created_at)).forEach(b=>rows.push([fmtTs(b.created_at),b.karte,byCode[b.karte]?.name,klar(byCode[b.karte])||'',b.typ==='auf'?'Aufladung':'Abbuchung',b.anzahl,(b.typ==='auf'?'':'-')+n(b.betrag),b.typ==='auf'?(b.bezahlt===false?'offen':zName(b.zahlart)):'',b.von])); }
+  download(new Blob(['﻿'+rows.map(r=>r.map(qv).join(';')).join('\r\n')],{type:'text/csv'}), (kind==='kasse'?'Kassenbuch':'Kartenbuchungen')+'-'+today()+'.csv');
+}
+const APP_URL = BASE.replace(/index\.html$/,'');
+const appInvite = () => `Hallo, hier ist die Getränkekasse der ${S.config.einheit||'Löschzug Kleve'}:\n${APP_URL}\n\nSo wirst du Admin:\n1. Link öffnen und auf „Noch kein Konto? Konto erstellen“ tippen.\n2. Mit der E-Mail-Adresse registrieren, die ich für dich eingetragen habe, und ein eigenes Passwort wählen.\n3. Tipp: Über „Teilen“ bzw. ⋮ → „Zum Startbildschirm hinzufügen“ liegt die App als Symbol auf dem Handy.`;
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); toast('Kopiert – jetzt in WhatsApp einfügen'); return true; }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove();
+    toast(ok?'Kopiert – jetzt in WhatsApp einfügen':'Kopieren nicht möglich'); return ok;
+  }
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', async ev=>{
+  const t=ev.target.closest('[data-act],[data-tab]'); if(!t) return;
+  if (t.dataset.tab){ if (t.dataset.tab==='protokoll') S.plog=undefined; if (S.tab==='scan' && t.dataset.tab!=='scan') camStop(); S.tab=t.dataset.tab; render(); scrollTo(0,0); return; }
+  const a=t.dataset.act, id=t.dataset.id, k=S.karten.find(x=>x.code===id);
+  const confirm2 = label => { if (t.dataset.confirm) return true; t.dataset.confirm='1'; t.textContent=label; return false; };
+  try{
+    if (a==='close') closeSheet();
+    else if (a==='krypto') kryptoSheet();
+    else if (a==='krypto-lock'){ lockKey(); render(); toast('Gesperrt – Namen ausgeblendet'); }
+    else if (a==='krypto-migrate') await migrateLegacy(t);
+    else if (a==='new-entry') entryForm();
+    else if (a==='anf') entryForm({typ:'ein', kat:ANF, text:'Übertrag vorhandener Kassenbestand'});
+    else if (a==='entry') entryDetail(id);
+    else if (a==='new-card') cardForm();
+    else if (a==='card') openCard(id);
+    else if (a==='qty'){ S.qty=+t.dataset.n; renderScan(); }
+    else if (a==='cam-start') camStart();
+    else if (a==='cam-stop') camStop();
+    else if (a==='manual-book'){ const c=parseCode($('#manualCode').value); if(!c){ toast('Bitte einen gültigen Code eingeben.'); return; } $('#manualCode').value=''; await book(c); }
+    else if (a==='undo'){ const r=S.lastScan; if(!r||!r.id) return; await loeschen('buchung', r.id, 'Rückgängig direkt nach dem Scan'); r.undone=true; r.guthaben+=r.betrag; renderScan(); toast('Abbuchung zurückgenommen'); loadAll(); }
+    else if (a==='share'){ try{ await navigator.share({title:'Getränkekarte', text:shareText(k)}); markSent(id); }catch(e){} }
+    else if (a==='copy-msg'){ if (await copy(shareText(k))) markSent(id); }
+    else if (a==='save-img'){ const blob=await cardImage(k), file=new File([blob],'Getraenkekarte-'+k.code+'.png',{type:'image/png'});
+      if (navigator.canShare && navigator.canShare({files:[file]})) { try{ await navigator.share({files:[file], text:shareText(k)}); markSent(id); }catch(e){} } else { download(blob, file.name); markSent(id); } }
+    else if (a==='sent-off') confirmDeact(id);
+    else if (a==='schutz'){ const on=t.dataset.on==='1'; if (!confirm2(on?'Wirklich Schutz geben?':'Wirklich Schutz entfernen?')) return;
+      try{ await q(sb.rpc('schutz_setzen',{p_email:id, p_an:on})); toast(on?'Schutz vergeben':'Schutz entfernt'); loadAll(); }
+      catch(e){ toast(/Mindestens/.test(e.message||'')?'Mindestens ein Admin muss geschützt bleiben.':/schutz_setzen|function/i.test(e.message||'')?'Datenbank-Update fehlt: bitte update-schutz.sql ausführen.':'Nicht möglich.'); } }
+    else if (a==='zapf-qr') zapfQrSheet();
+    else if (a==='zapf-qr-aushang'){ closeSheet(); S.tab='aushang'; render(); scrollTo(0,0); }
+    else if (a==='plog-reload'){ S.plog=undefined; renderPlog(); }
+    else if (a==='csv-protokoll'){ if (!S.plog){ toast('Protokoll ist noch nicht geladen.'); return; } const qv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+      const rows=[['Zeitpunkt','Admin','Bereich','Karte','Betrag','Grund','Details']].concat(S.plog.map(p=>[fmtTs(p.zeit),p.admin,p.bereich,p.karte?plogKarte(p):'',p.betrag!=null?(p.betrag/100).toFixed(2).replace('.',','):'',p.grund,JSON.stringify(p.details||{})]));
+      download(new Blob(['\ufeff'+rows.map(r=>r.map(qv).join(';')).join('\r\n')],{type:'text/csv'}), 'Loeschprotokoll-'+today()+'.csv'); }
+    else if (a==='app-share'){ try{ await navigator.share({title:'Getränkekasse', text:appInvite()}); }catch(e){} }
+    else if (a==='app-copy') copy(appInvite());
+    else if (a==='app-copy-link') copy(APP_URL);
+    else if (a==='my-card'){ closeSheet(); camStop(); S.wantCard=true; S.mode='holder'; S.holderLoaded=false; await loadHolder(); scrollTo(0,0); }
+    else if (a==='hscan') hScanOpen();
+    else if (a==='storno') stornoSheet(id);
+    else if (a==='storno-go'){ const grund=grundOf('stGrund'); if (!grund) return; t.disabled=true; const back=t.dataset.back, b=S.buch.find(x=>x.id===id), kid=t.dataset.kasse, mitKasse=kid && $('#stKasse') && $('#stKasse').checked;
+      try{ await loeschen('buchung', id, grund); if (mitKasse) await loeschen('kasse', kid, grund); }catch(e){ t.disabled=false; throw e; }
+      toast(b && b.typ==='auf' ? 'Zahlung gelöscht'+(mitKasse?' – auch im Kassenbuch':'') : 'Abbuchung storniert – Betrag gutgeschrieben'); await loadAll(); if (back) openCard(back); else closeSheet(); }
+    else if (a==='to-admin'){ S.zapf=false; S.zapfState=null; S.wantCard=false; try{ history.replaceState(null,'',BASE); }catch(e){} decideMode(); }
+    else if (a==='zapf-open'){ S.zapfState={}; S.mode='zapf'; S.holderLoaded=true; render(); scrollTo(0,0); zapfGo(true); }
+    else if (a==='zapf-card'){ S.zapf=false; S.zapfState=null; try{ history.replaceState(null,'',BASE); }catch(e){} S.mode='holder'; render(); loadHolder(); }
+    else if (a==='zapf-again'){ S.zapfState={...S.zapfState, err:null}; await zapfGo(true); }
+    else if (a==='poster-print'){ document.body.classList.add('printPoster'); window.print(); setTimeout(()=>document.body.classList.remove('printPoster'),1000); }
+    else if (a==='poster-png') posterPNG();
+    else if (a==='el-overview') elOverview();
+    else if (a==='todo-release'){ S.onlyTodo=!S.onlyTodo; renderKarten(); }
+    else if (a==='ok-on') okSheet(id, true);
+    else if (a==='ok-off') okSheet(id, false);
+    else if (a==='ok-on-go') setOk(id, true, t);
+    else if (a==='release') releaseCard(id, t);
+    else if (a==='ok-off-go') setOk(id, false, t);
+    else if (a==='deact-go'){ t.disabled=true; await q(sb.from('karten').update({aktiv:false}).eq('code',id)); closeSheet(); toast('Karte von '+disp(k)+' gesperrt'); loadAll(); }
+    else if (a==='topup'){ $('#topupRow').innerHTML = `<div class="panel stack" style="width:100%">
+        <div class="field"><label class="label" for="tBetrag">Betrag (€)</label><input id="tBetrag" inputmode="decimal" class="num inp" value="${centsIn(S.config.wert)}"></div>
+        <b>Wurde schon bezahlt?</b>
+        <div class="stack" style="gap:8px"><div class="row"><button class="btn primary" style="flex:1" data-act="topup-go" data-paid="1" data-z="bar" data-id="${id}">Ja, bar bezahlt</button><button class="btn primary" style="flex:1" data-act="topup-go" data-paid="1" data-z="paypal" data-id="${id}">Ja, per PayPal</button></div>
+        <button class="btn" data-act="topup-go" data-paid="0" data-id="${id}">Nein, zahlt später</button>
+        <button class="btn" data-act="topup-go" data-paid="alt" data-id="${id}">Restguthaben von alter Karte (schon früher bezahlt)</button>
+        <button class="btn link" data-act="card" data-id="${id}">Abbrechen</button></div></div>`; }
+    else if (a==='topup-go'){ const w=toCents($('#tBetrag').value), mode=t.dataset.paid; if (!(w>0)){ toast('Bitte einen Betrag größer 0 eingeben.'); return; } t.disabled=true;
+      const z=t.dataset.z||'bar';
+      await q(sb.from('buchungen').insert(mode==='0' ? {karte:id, typ:'auf', betrag:w, bezahlt:false} : mode==='1' ? {karte:id, typ:'auf', betrag:w, zahlart:z} : {karte:id, typ:'auf', betrag:w}));
+      if (mode==='1') await q(sb.from('kasse').insert({typ:'ein', betrag:w, datum:today(), kategorie:'Getränkekarten-Verkauf', text:'Aufladung – '+k.name, karte:id, zahlart:z}));
+      toast(eur(w)+(mode==='alt'?' Restguthaben übernommen':' aufgeladen')+(mode==='0'?' – Zahlung offen':mode==='1'?' ('+zName(z)+')':'')); await loadAll(); openCard(id); }
+    else if (a==='pay-open'){ const sum=openPay()[id]||0; if (!sum) return;
+      if (!t.dataset.z){ t.insertAdjacentHTML('afterend', `<div class="stack" style="gap:6px"><b>${eur(sum)} erhalten – wie?</b><div class="row"><button class="btn primary" style="flex:1" data-act="pay-open" data-z="bar" data-id="${id}">Bar erhalten</button><button class="btn primary" style="flex:1" data-act="pay-open" data-z="paypal" data-id="${id}">Per PayPal erhalten</button></div></div>`); t.remove(); return; }
+      const z=t.dataset.z; t.disabled=true;
+      await q(sb.from('buchungen').update({bezahlt:true, zahlart:z}).eq('karte',id).eq('typ','auf').eq('bezahlt',false));
+      await q(sb.from('kasse').insert({typ:'ein', betrag:sum, datum:today(), kategorie:'Getränkekarten-Verkauf', text:'Nachzahlung Getränkekarte – '+k.name, karte:id, zahlart:z}));
+      toast(eur(sum)+' nachgebucht ('+zName(z)+')'); await loadAll(); openCard(id); }
+    else if (a==='show-open'){ S.onlyOpen=true; S.tab='karten'; render(); scrollTo(0,0); }
+    else if (a==='show-all'){ S.onlyOpen=false; renderKarten(); }
+    else if (a==='deact') confirmDeact(id);
+    else if (a==='react'){ await q(sb.from('karten').update({aktiv:a==='react'}).eq('code',id)); toast(a==='react'?'Karte aktiviert':'Karte deaktiviert'); loadAll(); }
+    else if (a==='del-card'){ const grund=grundOf('cdGrund'); if (!grund) return; if (!confirm2('Endgültig löschen? Nochmal tippen')) return;
+      const alsoKasse = $('#delKasse') && $('#delKasse').checked;
+      if (alsoKasse) await loeschen('kasse_karte', id, grund);
+      await loeschen('karte', id, grund); closeSheet(); toast('Karte von '+disp(k)+' gelöscht'+(alsoKasse?' – Kassenbuch bereinigt':'')); loadAll(); }
+    else if (a==='del-entry'){ const grund=grundOf('keGrund'); if (!grund) return; if (!confirm2('Tippen zum endgültigen Löschen')) return;
+      await loeschen('kasse', id, grund); closeSheet(); toast('Buchung gelöscht'); loadAll(); }
+    else if (a==='del-admin'){ openSheet(`${sheetHead('Admin entfernen')}<div class="notice"><b>${esc(id)}</b> als Admin entfernen? Die Person hat danach keinen Zugriff mehr auf die Verwaltung.</div>${grundField('adGrund')}<div class="row"><button class="btn danger" data-act="del-admin-go" data-id="${esc(id)}">Ja, entfernen</button><button class="btn" data-act="close">Abbrechen</button></div>`, {kind:'deladmin'}); }
+    else if (a==='del-admin-go'){ const grund=grundOf('adGrund'); if (!grund) return; t.disabled=true; await loeschen('admin', id, grund); closeSheet(); toast('Admin entfernt'); loadAll(); }
+    else if (a==='rpreset'){ S.rPreset=t.dataset.p; S.rRange=presetRange(t.dataset.p); renderBericht(); }
+    else if (a==='print'){ window.print(); }
+    else if (a==='csv-kasse') saveCSV('kasse');
+    else if (a==='csv-karten') saveCSV('karten');
+    else if (a==='logout'){ camStop(); lockKey(); await sb.auth.signOut(); S.session=null; S.forceLogin=false; decideMode(); }
+    else if (a==='recheck') decideMode();
+    else if (a==='to-login'){ S.forceLogin=true; S.mode='login'; render(); }
+    else if (a==='to-card'){ S.forceLogin=false; decideMode(); }
+    else if (a==='holder-refresh'){ await loadHolder(); toast('Aktualisiert'); }
+  }catch(e){ fail(e); }
+});
+document.addEventListener('keydown', e=>{ if ((e.key==='Enter'||e.key===' ') && e.target.classList && e.target.classList.contains('crow')){ e.preventDefault(); e.target.click(); return; } if (e.key==='Escape' && !$('#sheet').hidden) closeSheet(); });
+$('#cardSearch').addEventListener('input', renderKarten);
+$('#manualCode').addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); $('[data-act="manual-book"]').click(); } });
+$('#scanInput').addEventListener('change', async()=>{
+  const f=$('#scanInput').files[0]; $('#scanInput').value=''; if(!f) return;
+  $('#scanResult').innerHTML='<div class="panel empty">Code wird gelesen …</div>';
+  try{ const code=parseCode(await decodeFile(f)); if (!code){ S.lastScan={err:'Kein QR-Code erkannt.', hint:'Code mittig und scharf fotografieren.'}; renderScan(); return; } await book(code); }
+  catch(e){ S.lastScan={err:'Foto konnte nicht gelesen werden.'}; renderScan(); }
+});
+$('#cfgForm').addEventListener('submit', async ev=>{
+  ev.preventDefault(); const preis=toCents($('#cfgPreis').value), wert=toCents($('#cfgWert').value);
+  if (!(preis>0)||!(wert>0)){ toast('Beträge müssen größer 0 sein.'); return; }
+  try{ await q(sb.from('config').update({einheit:$('#cfgEinheit').value.trim()||'Löschzug Kleve', preis, wert}).eq('id',1)); document.activeElement.blur(); toast('Gespeichert'); loadAll(); }catch(e){ fail(e); }
+});
+$('#adminForm').addEventListener('submit', async ev=>{
+  ev.preventDefault(); const email=$('#adminEmail').value.trim().toLowerCase(); if(!email) return;
+  try{ await q(sb.from('admins').insert({email})); $('#adminEmail').value=''; toast('Admin hinzugefügt'); loadAll(); }catch(e){ fail(e); }
+});
+$('#lToggle').addEventListener('click', ()=>{ S.signup=!S.signup; $('#loginTitle').textContent=S.signup?'Admin-Konto erstellen':'Admin-Anmeldung'; $('#lBtn').textContent=S.signup?'Konto erstellen':'Anmelden'; $('#lToggle').textContent=S.signup?'Schon ein Konto? Anmelden':'Noch kein Konto? Konto erstellen'; $('#lPw').autocomplete=S.signup?'new-password':'current-password'; $('#loginMsg').innerHTML=''; });
+$('#loginForm').addEventListener('submit', async ev=>{
+  ev.preventDefault(); const email=$('#lEmail').value.trim(), password=$('#lPw').value, btn=$('#lBtn'); btn.disabled=true; $('#loginMsg').innerHTML='';
+  try{
+    if (S.signup){
+      const {data, error} = await sb.auth.signUp({email, password, options:{emailRedirectTo:BASE}});
+      if (error) throw error;
+      if (!data.session){ $('#loginMsg').innerHTML='<div class="notice">Konto erstellt. Bestätige bitte den Link in der E-Mail, dann hier anmelden.</div>'; btn.disabled=false; return; }
+    } else {
+      const {error} = await sb.auth.signInWithPassword({email, password}); if (error) throw error;
+    }
+    S.forceLogin=false; S.wantCard=false; await decideMode();
+  }catch(e){
+    const m = /invalid login/i.test(e.message) ? 'E-Mail oder Passwort falsch.' : /not confirmed/i.test(e.message) ? 'E-Mail noch nicht bestätigt. Schau in dein Postfach.' : /already registered/i.test(e.message) ? 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.' : e.message;
+    $('#loginMsg').innerHTML = `<div class="notice">${esc(m)}</div>`;
+  }finally{ btn.disabled=false; }
+});
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible'){ if (S.mode==='admin'){ loadAll(); heartbeat(); } else if (S.mode==='holder') loadHolder(); } else { camStop(); if (hStream) closeSheet(); } });
+
+$('#lookLogo').addEventListener('change', async()=>{
+  const f=$('#lookLogo').files[0]; $('#lookLogo').value=''; if(!f) return;
+  try{ look.logo = await logoToDataURL(f); look.dirty=true; renderLook(); }catch(e){ toast('Bild konnte nicht gelesen werden.'); }
+});
+$('#lookLogoDel').addEventListener('click', ()=>{ look.logo=null; look.dirty=true; renderLook(); });
+$('#lookSave').addEventListener('click', async()=>{
+  const btn=$('#lookSave'); btn.disabled=true; btn.textContent='Speichert …';
+  try{ await q(sb.from('config').update({farbe:look.farbe, akzent:look.akzent, logo:look.logo}).eq('id',1)); look.dirty=false; toast('Aussehen gespeichert'); await loadAll(); }
+  catch(e){ if (/column|schema cache/i.test(e.message||'')) toast('Datenbank noch nicht aktualisiert: bitte zuerst das SQL-Update ausführen.'); else fail(e); btn.disabled=false; }
+  finally{ btn.textContent='Aussehen speichern'; }
+});
+
+document.addEventListener('change', ev=>{ if (ev.target.id!=='kasseAusSw') return; S.kasseAus=ev.target.checked; try{ localStorage.setItem(KASSE_KEY, S.kasseAus?'1':'0'); }catch(e){} render(); toast(S.kasseAus?'Reiter „Kasse“ ausgeblendet':'Reiter „Kasse“ eingeblendet'); });
+document.addEventListener('change', async ev=>{
+  if (ev.target.id!=='selbstOn') return; const on=ev.target.checked;
+  try{ await q(sb.from('config').update({selbstbedienung:on}).eq('id',1)); S.config.selbstbedienung=on; toast(on?'Selbstbedienung eingeschaltet':'Selbstbedienung ausgeschaltet'); }
+  catch(e){ ev.target.checked=!on; if (/selbstbedienung/.test(e.message||'')) toast('Datenbank-Update fehlt: bitte update-selbstbedienung.sql ausführen.'); else fail(e); }
+});
+
+document.addEventListener('toggle', ev=>{ const d=ev.target; if (!d.dataset || !d.dataset.grp) return; try{ const o=JSON.parse(localStorage.getItem('lzGrp')||'{}'); o[d.dataset.grp]=d.open; localStorage.setItem('lzGrp', JSON.stringify(o)); }catch(e){} }, true);
+try{ const o=JSON.parse(localStorage.getItem('lzGrp')||'{}'); document.querySelectorAll('details.group').forEach(d=>{ if (o[d.dataset.grp]) d.open=true; }); }catch(e){}
+
+/* ---------- Start ---------- */
+$('#lForgot').addEventListener('click', async()=>{
+  const email=$('#lEmail').value.trim();
+  if (!email){ $('#loginMsg').innerHTML='<div class="notice">Trag oben deine E-Mail ein und tippe dann nochmal auf „Passwort vergessen?“.</div>'; return; }
+  try{ const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:BASE}); if (error) throw error;
+    $('#loginMsg').innerHTML='<div class="notice">Wir haben dir eine E-Mail geschickt. Öffne den Link darin auf diesem Handy, dann kannst du ein neues Passwort festlegen.</div>'; }
+  catch(e){ $('#loginMsg').innerHTML=`<div class="notice">${esc(e.message||'Senden fehlgeschlagen.')}</div>`; }
+});
+$('#newPwForm').addEventListener('submit', async ev=>{
+  ev.preventDefault();
+  try{ const {error}=await sb.auth.updateUser({password:$('#npw').value}); if (error) throw error;
+    S.recovery=false; history.replaceState(null,'',BASE+location.search); toast('Passwort gespeichert'); decideMode(); }
+  catch(e){ $('#npwMsg').innerHTML=`<div class="notice">${esc(e.message||'Speichern fehlgeschlagen.')}</div>`; }
+});
+sb.auth.onAuthStateChange(ev=>{ if (ev==='PASSWORD_RECOVERY'){ S.recovery=true; S.mode='newpw'; render(); } });
+
+/* ---------- Zurück-Taste (Android): nicht sofort die App schließen ---------- */
+let backT=0;
+function backGuard(){ try{ history.pushState({app:'guard'}, ''); }catch(e){} }
+function backHandled(){
+  if (!$('#sheet').hidden){ closeSheet(); if (S.mode==='admin') render(); return true; }
+  if (typeof stream!=='undefined' && stream){ camStop(); return true; }
+  if (S.mode==='admin'){
+    const home = S.kasseAus ? 'karten' : 'kasse';
+    if (['bericht','aushang','protokoll'].includes(S.tab)){ S.tab='mehr'; render(); scrollTo(0,0); return true; }
+    if (S.tab!==home){ S.tab=home; render(); scrollTo(0,0); return true; }
+  }
+  if (S.mode==='zapf' && S.holder){ S.zapf=false; S.zapfState=null; S.mode='holder'; render(); loadHolder(); return true; }
+  if (S.mode==='holder' && S.isAdmin){ S.wantCard=false; decideMode(); return true; }
+  if (S.mode==='login' && S.forceLogin && S.holder){ S.forceLogin=false; decideMode(); return true; }
+  return false;
+}
+window.addEventListener('popstate', ()=>{
+  if (backHandled()){ backGuard(); return; }
+  if (Date.now()-backT < 2000){ history.back(); return; }   // zweimal kurz hintereinander: App verlassen
+  backT = Date.now(); toast('Zum Beenden nochmal zurück'); backGuard();
+});
+
+(function boot(){
+  backGuard();
+  if (/type=recovery/.test(location.hash)) S.recovery=true;
+  const p=new URLSearchParams(location.search), k=(p.get('k')||'').toUpperCase(), t=p.get('t')||'';
+  if (p.has('zapf')) S.zapf=true;
+  if (k && t){ S.holder={k,t}; S.wantCard=true; try{ localStorage.setItem('lzKarte', JSON.stringify(S.holder)); }catch(e){} }
+  else { try{ const s=JSON.parse(localStorage.getItem('lzKarte')||'null'); if (s && s.k && s.t) S.holder=s; }catch(e){} }
+  decideMode();
+})();
+</script>
+</body>
+</html>
