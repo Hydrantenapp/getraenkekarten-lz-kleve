@@ -27,7 +27,7 @@
 :root{
   --bg:#F8FAF8; --surface:#FFFFFF; --sunk:#EFF3F0; --ink:#16201C; --muted:#5B6862; --line:#DDE3DF;
   --head:#13294B; --head-line:#0C1B33;
-  --primary:#1F5C4A; --on-primary:#FFFFFF; --amber:#F2B705; --on-amber:#1A1600;
+  --primary:#13294B; --on-primary:#FFFFFF; --amber:#F2B705; --on-amber:#1A1600;
   --pos:#1D7A42; --neg:#B3261E; --warn-bg:#FFF4CC;
   --card-bg:#000000; --card-ink:#EEF3F0; --card-muted:#A9B8B1;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
@@ -38,7 +38,7 @@
 @media (prefers-color-scheme: dark){:root{
   --bg:#212C28; --surface:#2B3833; --sunk:#26322E; --ink:#E9EFEB; --muted:#A3B0AA; --line:#3A4843;
   --head:#13294B; --head-line:#0C1B33;
-  --primary:#5DBE98; --on-primary:#06231A; --pos:#5CCB85; --neg:#FF8A80; --warn-bg:#4A3E14;
+  --primary:#9DB8E6; --on-primary:#0C1B33; --pos:#5CCB85; --neg:#FF8A80; --warn-bg:#4A3E14;
   --card-bg:#000000; color-scheme:dark }}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px)}
@@ -284,7 +284,7 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .switch input{width:52px;height:30px;accent-color:var(--primary)}
 .poster{background:#fff;color:#000;border:1px solid var(--line);border-radius:16px;padding:28px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:560px;margin:0 auto}
-.poster .stripe{align-self:stretch;height:14px;border-radius:4px;background:#F2B705 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%23F2B705'/%3E%3Cpath d='M14 0h14L0 28V14zM28 14v14H14z' fill='%23111'/%3E%3C/svg%3E") repeat-x left center/14px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.poster .stripe{align-self:stretch;height:14px;border-radius:4px;background:#13294B;border-bottom:4px solid #B23A2E;box-sizing:content-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .poster h1{font-family:var(--f-display);font-size:44px;line-height:1;margin:6px 0 0}
 .poster .sub{font-size:18px;color:#333}
 .poster canvas{width:100%;max-width:360px;height:auto;image-rendering:pixelated}
@@ -298,7 +298,7 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
   @page aushang{size:A5 portrait;margin:7mm}
   body.printPoster main,body.printPoster #v-aushang,body.printPoster #posterBox{max-width:none!important;width:auto;margin:0;padding:0}
   #poster{page:aushang;break-inside:avoid;width:134mm;height:194mm;box-sizing:border-box;gap:3mm;justify-content:space-between}
-  #poster .stripe{height:6mm;background-size:6mm 6mm}
+  #poster .stripe{height:5mm;border-bottom-width:1.5mm}
   #poster .pbody{gap:4mm}
   #poster .pbody canvas{width:112mm;max-width:none;height:112mm}
   #poster h1{font-size:30pt}
@@ -1379,7 +1379,7 @@ function renderPoster(){
 async function posterPNG(){
   const W=1240,H=1754,c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   x.fillStyle='#fff'; x.fillRect(0,0,W,H);
-  const stripe=y=>{ x.save(); x.beginPath(); x.rect(70,y,W-140,44); x.clip(); x.fillStyle='#F2B705'; x.fillRect(70,y,W-140,44); x.fillStyle='#111'; for(let i=0;i<W+88;i+=88){ x.beginPath(); x.moveTo(i+44,y); x.lineTo(i+88,y); x.lineTo(i+44,y+44); x.lineTo(i,y+44); x.fill(); } x.restore(); };
+  const stripe=y=>{ x.fillStyle='#13294B'; x.beginPath(); x.roundRect(70,y,W-140,34,8); x.fill(); x.fillStyle='#B23A2E'; x.fillRect(70,y+34,W-140,12); };
   stripe(60); stripe(H-104);
   x.textAlign='center';
   x.fillStyle='#555'; x.font='600 34px Barlow, sans-serif'; x.fillText((S.config.einheit||'').toUpperCase(), W/2, 180);
