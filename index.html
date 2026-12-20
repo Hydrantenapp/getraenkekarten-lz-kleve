@@ -206,6 +206,41 @@ nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-weight:500;max-width:calc(100% - 32px)}
 details summary{cursor:pointer;font-weight:600}
+
+/* ---------- LZ-Karte im Querformat ---------- */
+.lcard{position:relative;display:grid;grid-template-columns:36% 1fr;aspect-ratio:1.586;width:100%;max-width:440px;margin:0 auto;border-radius:18px;overflow:hidden;background:var(--card-bg);color:var(--card-ink);box-shadow:0 12px 32px rgb(10 20 40 / .28);container-type:inline-size;isolation:isolate}
+.lcard .lside{background:#fff;display:grid;place-items:center;padding:7cqw 5cqw;border-right:1.3cqw solid var(--amber)}
+.lcard .lside img{width:100%;height:100%;object-fit:contain}
+.lcard .lside .noLogo{font-family:var(--f-display);font-weight:700;color:#13294B;font-size:9cqw;text-align:center;line-height:1}
+.lcard .lmain{display:flex;flex-direction:column;justify-content:space-between;padding:5cqw 5cqw 4.5cqw;min-width:0}
+.lcard .kind{font-family:var(--f-display);font-size:3.4cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--kind,var(--amber))}
+.lcard .name{font-family:var(--f-display);font-weight:700;font-size:7.6cqw;line-height:1.02;margin-top:1cqw;overflow-wrap:anywhere}
+.lcard .unit{font-size:3cqw;color:var(--card-muted);margin-top:1cqw}
+.lcard .lfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:3cqw;min-width:0}
+.lcard .sub{font-size:2.6cqw;color:var(--card-muted);text-transform:uppercase;letter-spacing:.1em}
+.lcard .bal{font-family:var(--f-mono);font-size:6cqw;font-weight:600;line-height:1.1;white-space:nowrap}
+.lcard .code{font-family:var(--f-mono);font-size:3.2cqw;letter-spacing:.16em;margin-top:1.4cqw;color:var(--card-muted)}
+.lcard .lqr{flex:none;width:21cqw;background:#fff;border-radius:2.4cqw;padding:1.4cqw}
+.lcard .lqr canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.lcard.off{filter:grayscale(1);opacity:.7}
+.lcard::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(105deg,transparent 40%,rgb(255 255 255 / .28) 50%,transparent 60%);transform:translateX(-120%)}
+.lcard.big .lqr{width:24cqw}
+@media (prefers-reduced-motion:no-preference){
+  .lcard.anim{animation:cardIn .6s cubic-bezier(.2,.8,.2,1) both}
+  .lcard.anim::after{animation:sheen 1.4s .5s ease-out both}
+  @keyframes cardIn{from{opacity:0;transform:translateY(18px) rotateX(18deg) scale(.96)}}
+  @keyframes sheen{to{transform:translateX(120%)}}
+  .lcard .bal.tick{animation:tick .5s ease-out}
+  @keyframes tick{40%{transform:scale(1.12);color:var(--kind,var(--amber))}}
+  .zapf .done .ok{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+  .zapf .done .ok path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .4s .3s ease-out forwards}
+  .zapf .done .big{animation:pop .45s .45s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes pop{from{transform:scale(.3);opacity:0}}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .zapf .done{position:relative;overflow:hidden}
+  .bubbles i{position:absolute;bottom:-14px;width:var(--s);height:var(--s);border-radius:50%;background:rgb(242 183 5 / .35);border:1px solid rgb(242 183 5 / .6);left:var(--x);animation:rise var(--d) var(--w) ease-in forwards;pointer-events:none}
+  @keyframes rise{to{transform:translateY(-260px);opacity:0}}
+}
 @media (prefers-reduced-motion:no-preference){.sheet .pn{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 @media (max-width:400px){.grid2{grid-template-columns:1fr}.balance .big{font-size:28px}}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -648,14 +683,23 @@ async function drawZapfQR(canvas, px, text){
   ctx.imageSmoothingEnabled=true; ctx.drawImage(img, cx-d/2, cy-d/2, d, d);
   return canvas;
 }
-function cardHTML(code, name, bal, aktiv=true, einheit, th){
-  th = th || curTheme(); const unit = esc(einheit||S.config.einheit);
-  const el = elOf(name), nm = `<div class="name">${esc(name)}</div>`;
-  return `<div class="dcard ${aktiv?'':'off'}" style="${cardStyle(th)}">
-    <div class="hd"><div><div class="kind">Getränkekarte</div>${el?`<div class="elrow"><div class="eltile"><i>${el.nr}</i><b>${el.sym}</b></div>${nm}</div>`:nm}${th.logo?`<div class="unit">${unit}</div>`:''}</div>${th.logo?`<img class="logo" src="${th.logo}" alt="">`:`<div class="sub" style="text-align:right">${unit}</div>`}</div>
-    <div class="qr"><canvas data-qr="${esc(code)}" aria-label="QR-Code der Karte ${esc(code)}"></canvas></div>
-    <div class="ft"><div><div class="sub">Code</div><div class="code">${esc(code)}</div></div>
-    <div><div class="sub" style="text-align:right">${aktiv?'Guthaben':'Deaktiviert'}</div><div class="bal">${bal==null?'–':eur(bal)}</div></div></div></div>`;
+function cardHTML(code, name, bal, aktiv=true, einheit, th, opt={}){
+  th = th || curTheme(); const unit = esc(einheit||S.config.einheit||'');
+  return `<div class="lcard ${aktiv?'':'off'} ${opt.anim?'anim':''} ${opt.big?'big':''}" style="${cardStyle(th)}">
+    <div class="lside">${th.logo?`<img src="${th.logo}" alt="Logo ${unit}">`:`<div class="noLogo">${unit}</div>`}</div>
+    <div class="lmain"><div><div class="kind">Getränkekarte</div><div class="name">${esc(name)}</div>${th.logo?`<div class="unit">${unit}</div>`:''}</div>
+      <div class="lfoot"><div><div class="sub">${aktiv?'Guthaben':'Deaktiviert'}</div><div class="bal" data-bal="${bal==null?'':bal}">${bal==null?'–':eur(bal)}</div><div class="code">${esc(code)}</div></div>
+      <div class="lqr"><canvas data-qr="${esc(code)}" aria-label="QR-Code der Karte ${esc(code)}"></canvas></div></div></div></div>`;
+}
+/* Guthaben hochzählen (nur beim ersten Anzeigen bzw. wenn sich der Betrag ändert) */
+const lastBal = {};
+function animBal(root, code){
+  const el=root.querySelector('.bal[data-bal]'); if (!el || el.dataset.bal==='') return;
+  const to=+el.dataset.bal, from = code in lastBal ? lastBal[code] : 0; lastBal[code]=to;
+  if (from===to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0=performance.now(), dur=from===0?900:600;
+  const step=t=>{ const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3); el.textContent=eur(Math.round(from+(to-from)*e)); if (p<1) requestAnimationFrame(step); else { el.textContent=eur(to); if (from!==0){ el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } } };
+  requestAnimationFrame(step);
 }
 function paintQRs(root){ root.querySelectorAll('canvas[data-qr]').forEach(c=>drawQR(c, qrText(c.dataset.qr), 520)); }
 const GRUENDE=['Test','Fehlbuchung','Doppelt gebucht','Auf Wunsch der Person','Ausgeschieden'];
@@ -761,8 +805,9 @@ function renderHolder(){
       : `<div class="stack" style="gap:6px"><h2>Wie soll deine Getränkekarte heißen?</h2><span class="muted">Bitte wähle aus. Erst danach wird deine Karte freigeschaltet.</span></div>${choiceHTML(d,'erst')}${tail}`;
     bindChoice(); return;
   }
-  $('#holderCard').innerHTML = cardHTML(d.code, d.name, d.guthaben, d.aktiv, d.einheit, themeOf(d));
-  paintQRs($('#holderCard'));
+  const firstShow = !(d.code in lastBal);
+  $('#holderCard').innerHTML = cardHTML(d.code, d.name, d.guthaben, d.aktiv, d.einheit, themeOf(d), {anim:firstShow, big:true});
+  paintQRs($('#holderCard')); animBal($('#holderCard'), d.code);
   const low = d.aktiv && d.guthaben < d.preis;
   const namePanel = '';
   $('#holderInfo').innerHTML = `
@@ -1286,7 +1331,8 @@ function renderZapf(){
     ? `<button class="btn primary wide go" data-act="zapf-again" ${z.busy?'disabled':''}>${z.busy?'Wird abgebucht …':'Noch ein Getränk (−'+eur(d.preis)+')'}</button>` : '';
   if (z.done){
     const r=z.done;
-    box.innerHTML = `<div class="done" role="status"><div class="ok">${OKSVG}</div><b style="font-size:20px">Abgebucht – Prost!</b>
+    const bub = Array.from({length:14},(_,i)=>`<i style="--x:${5+Math.random()*90}%;--s:${6+Math.random()*14}px;--d:${1.6+Math.random()*1.4}s;--w:${(i*0.12).toFixed(2)}s"></i>`).join('');
+    box.innerHTML = `<div class="done" role="status"><div class="bubbles" aria-hidden="true">${bub}</div><div class="ok">${OKSVG}</div><b style="font-size:20px">Abgebucht – Prost!</b>
       <span class="big neg">−${eur(r.betrag)}</span><span class="muted">${esc(d.name)} · Restguthaben ${eur(d.guthaben)}</span></div>
       ${z.err?`<div class="notice">${esc(z.err)}</div>`:''}
       <span class="muted" style="text-align:center;font-size:14px">Versehentlich abgebucht? Sag an der Getränkekasse Bescheid, dort wird es storniert.</span>
@@ -1562,24 +1608,22 @@ async function book(code){
 /* ---------- Export & Bild ---------- */
 function download(blob, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); }
 async function cardImage(k){
-  const W=1080,H=1500,c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const W=1600,H=1010,c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   const th=themeOf(S.config), L=isLight(th.farbe), ink=L?'#16201C':'#EEF3F0', mut=L?'#56625C':'#A9B8B1', kind=L&&isLight(th.akzent)?'#16201C':(!L&&lum(th.akzent)<120?'#EEF3F0':th.akzent);
+  x.save(); x.beginPath(); x.roundRect(0,0,W,H,60); x.clip();
   x.fillStyle=th.farbe; x.fillRect(0,0,W,H);
-  x.fillStyle=th.akzent; x.fillRect(0,0,W,24);
-  let tw = W-160;
+  const LW=Math.round(W*0.36); x.fillStyle='#fff'; x.fillRect(0,0,LW,H); x.fillStyle=th.akzent; x.fillRect(LW,0,22,H);
   if (th.logo){ const im=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=th.logo; });
-    if (im){ const P=200, s=Math.min((P-24)/im.width,(P-24)/im.height), w=im.width*s, h=im.height*s; x.fillStyle='#fff'; x.beginPath(); x.roundRect(W-80-P, 70, P, P, 26); x.fill(); x.drawImage(im, W-80-P+(P-w)/2, 70+(P-h)/2, w, h); tw = W-160-220; } }
-  x.fillStyle=kind; x.font='600 44px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText('GETRÄNKEKARTE',80,130);
-  const el=elOf(k.name); let nx=80;
-  if (el){ x.strokeStyle=kind; x.lineWidth=5; x.strokeRect(82,160,96,96);
-    x.fillStyle=mut; x.font='500 22px "IBM Plex Mono", monospace'; x.fillText(String(el.nr),92,186);
-    x.fillStyle=ink; x.font='700 52px "Barlow Condensed", Arial Narrow, sans-serif'; x.textAlign='center'; x.fillText(el.sym,130,240); x.textAlign='left'; nx=206; tw-=126; }
-  x.fillStyle=ink; x.font='700 92px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText(k.name,nx,235,tw);
-  x.fillStyle=mut; x.font='500 36px Barlow, sans-serif'; x.fillText(S.config.einheit||'',80,295,tw);
-  x.fillStyle='#fff'; x.fillRect(110,350,W-220,W-220);
-  const qc=document.createElement('canvas'); drawQR(qc,qrText(k.code),W-260); x.imageSmoothingEnabled=false; x.drawImage(qc,130,370,W-260,W-260);
-  x.fillStyle=mut; x.font='500 30px "IBM Plex Mono", monospace'; x.fillText('CODE',80,1310);
-  x.fillStyle=ink; x.font='600 64px "IBM Plex Mono", monospace'; x.fillText(k.code.split('').join(' '),80,1385);
+    if (im){ const bw=LW-120, bh=H-200, s=Math.min(bw/im.width,bh/im.height), w=im.width*s, h=im.height*s; x.drawImage(im,(LW-w)/2,(H-h)/2,w,h); } }
+  const X=LW+22+80, tw=W-X-80;
+  x.fillStyle=kind; x.font='600 46px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText('GETRÄNKEKARTE',X,140);
+  x.fillStyle=ink; x.font='700 104px "Barlow Condensed", Arial Narrow, sans-serif'; x.fillText(k.name,X,250,tw);
+  x.fillStyle=mut; x.font='500 40px Barlow, sans-serif'; x.fillText(S.config.einheit||'',X,315,tw);
+  const Q=380, qx=W-80-Q, qy=H-80-Q; x.fillStyle='#fff'; x.beginPath(); x.roundRect(qx,qy,Q,Q,28); x.fill();
+  const qc=document.createElement('canvas'); drawQR(qc,qrText(k.code),Q-40); x.imageSmoothingEnabled=false; x.drawImage(qc,qx+20,qy+20,Q-40,Q-40);
+  x.fillStyle=mut; x.font='500 34px "IBM Plex Mono", monospace'; x.fillText('CODE',X,H-170);
+  x.fillStyle=ink; x.font='600 64px "IBM Plex Mono", monospace'; x.fillText(k.code.split('').join(' '),X,H-95);
+  x.restore();
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
 function saveCSV(kind){
