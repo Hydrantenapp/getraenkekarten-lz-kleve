@@ -338,8 +338,7 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
     <div class="spread"><h2>Getränkekarten</h2><button class="btn primary" data-act="new-card">+ Neue Karte</button></div>
     <div id="kartenSummary"></div>
     <div id="todoBox"></div>
-    <button class="btn wide" data-act="el-overview">Decknamen-Übersicht – wer hat welches Element?</button>
-    <div class="field"><label class="label" for="cardSearch">Suchen</label><input id="cardSearch" type="search" placeholder="Name, Element oder Code"></div>
+    <div class="field"><label class="label" for="cardSearch">Suchen</label><input id="cardSearch" type="search" placeholder="Name oder Code"></div>
     <div id="kartenList"></div>
     <div class="spread"><h3>Letzte Abbuchungen</h3><span class="muted" style="font-size:13px">Antippen zum Stornieren</span></div>
     <div id="buchList"></div>
@@ -479,7 +478,6 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
     <details class="group" id="grp-app" data-grp="app">
       <summary><span><b>App</b><small>Datenschutz</small></span></summary>
       <div class="stack groupBody">
-    <div class="panel stack" id="kryptoPanel"></div>
     <div class="panel stack">
       <h3>Datenschutz &amp; Impressum</h3>
       <p class="muted" style="margin:0">Die Seite mit allen Angaben zum Datenschutz. Sie ist für alle unten in der App verlinkt.</p>
@@ -565,7 +563,7 @@ async function deriveKey(pw, salt, iter){
 async function encWith(key, text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(text)); return 'v1:'+b64(iv)+':'+b64(ct); }
 async function decWith(key, s){ const [, iv, ct] = String(s).split(':'); return td.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(iv)}, key, unb64(ct))); }
 const enc = text => encWith(KR.key, text);
-const hasKrypto = () => !!(S.config && S.config.krypto && S.config.krypto.salt);
+const hasKrypto = () => false;
 async function unlock(pw, remember){
   const kc=S.config.krypto, key=await deriveKey(pw, unb64(kc.salt), kc.iter);
   try{ if (await decWith(key, kc.check)!=='LZ-OK') throw 0; }catch(e){ return false; }
@@ -591,13 +589,14 @@ async function decryptAll(){
   for (const k of S.karten) if (k.name_enc){ try{ out[k.code] = S.klarCache[k.name_enc] ?? (S.klarCache[k.name_enc] = await decWith(KR.key, k.name_enc)); }catch(e){} }
   S.klar=out;
 }
-const okName = k => !!(k && k.einwilligung && !k.name_enc);   // Klarname mit Einwilligung, steht bewusst unverschlüsselt in name
-const klar = k => k ? (okName(k) ? k.name : (S.klar[k.code] || (!k.name_enc && !elOf(k.name) ? k.name : null))) : null;  // alte Karten: Klarname steht noch in name
-const legacy = () => S.karten.filter(k=>!okName(k) && !k.name_enc && !elOf(k.name));
-const disp = k => { if (!k) return ''; const c=klar(k); return c && c!==k.name ? c+' ('+k.name+')' : k.name; };
+const okName = k => !!k;          // LZ: es gibt nur Klarnamen
+const klar = k => k ? k.name : null;
+const legacy = () => [];
+const disp = k => k ? k.name : '';
 const LOCK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const OKCHIP = '<span class="chip" title="Klarname mit Einwilligung" style="color:var(--pos);border-color:var(--pos)">Klarname</span>';
-const nameHTML = k => { if (okName(k)) return `<b>${esc(k.name)}</b> ${OKCHIP}`; const c=klar(k); return c && c!==k.name ? `<b>${esc(c)}</b> <span class="klar">${esc(k.name)}</span>` : `<b>${esc(k.name)}</b>${k.name_enc && !c ? ` <span class="lock">${LOCK}</span>`:''}`; };
+const nameHTML = k => `<b>${esc(k.name)}</b>`;
+const nameHTML_alt = k => { if (okName(k)) return `<b>${esc(k.name)}</b> ${OKCHIP}`; const c=klar(k); return c && c!==k.name ? `<b>${esc(c)}</b> <span class="klar">${esc(k.name)}</span>` : `<b>${esc(k.name)}</b>${k.name_enc && !c ? ` <span class="lock">${LOCK}</span>`:''}`; };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const FARBEN = [['#000000','Schwarz'],['#17231F','Dunkelgrün'],['#9E1B1B','Feuerwehrrot'],['#13294B','Nachtblau'],['#3B4046','Anthrazit'],['#FFFFFF','Weiß']];
 const AKZENTE = [['#F2B705','Gelb'],['#F07D00','Orange'],['#D32F2F','Rot'],['#FFFFFF','Weiß'],['#C9CED2','Silber'],['#2E7D32','Grün']];
@@ -746,7 +745,7 @@ function renderHolder(){
     $('#holderCard').innerHTML = `<div class="panel stack"><h2>Karte nicht gefunden</h2><p class="muted" style="margin:0">Der Link ist ungültig oder die Karte wurde gelöscht. Frag bei der Getränkekasse nach einem neuen Link.</p></div>`;
     $('#holderInfo').innerHTML = `<button class="btn link" data-act="to-login">Admin-Anmeldung</button>`; return;
   }
-  const frei = d.freigegeben !== false;
+  const frei = true;
   const dat = t => t ? new Date(t).toLocaleDateString('de-DE') : '';
   const tail = S.session ? `<button class="btn link" data-act="to-admin">Zur Admin-Ansicht</button>` : `<button class="btn link" data-act="to-login">Admin-Anmeldung</button>`;
   if (!frei){
@@ -761,15 +760,7 @@ function renderHolder(){
   $('#holderCard').innerHTML = cardHTML(d.code, d.name, d.guthaben, d.aktiv, d.einheit, themeOf(d));
   paintQRs($('#holderCard'));
   const low = d.aktiv && d.guthaben < d.preis;
-  const plain = !elOf(d.name);
-  const namePanel = d.wahl==='klar'
-    ? `<details class="panel"><summary>Name auf der Karte: mit Einwilligung vom ${dat(d.einwilligung)}</summary><div class="stack" style="margin-top:12px">
-        ${!plain?'<span class="muted">Dein Name erscheint, sobald die Getränkekasse die Karte aktualisiert hat.</span>':''}
-        <span>Du kannst deine Einwilligung jederzeit widerrufen. Die Karte bekommt dann einen Decknamen, Guthaben und QR-Code bleiben gleich.</span>${choiceHTML(d,'wechsel-deck')}</div></details>`
-    : d.wahl==='deck'
-    ? `<details class="panel"><summary>Name auf der Karte: Deckname</summary><div class="stack" style="margin-top:12px">
-        ${plain?'<span class="muted">Dein Name wird bei der nächsten Aktualisierung durch einen Decknamen ersetzt.</span>':''}${choiceHTML(d,'wechsel-klar')}</div></details>`
-    : `<details class="panel"><summary>Wie soll deine Karte heißen?</summary><div style="margin-top:12px">${choiceHTML(d,'erst')}</div></details>`;
+  const namePanel = '';
   $('#holderInfo').innerHTML = `
     ${d.selbstbedienung && d.aktiv && d.freigegeben!==false ? `<button class="btn primary wide" data-act="hscan" style="min-height:64px;font-size:19px;gap:10px"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Getränk nehmen – Code am Getränkestand scannen</button>` : ''}
     <h3>Verlauf</h3>${histHTML(d.verlauf||[])}
@@ -827,7 +818,7 @@ function renderKarten(){
     <div><span class="label">Aufgeladen gesamt</span><span class="mid">${eur(sum('auf'))}</span>${(()=>{ const pp=S.buch.filter(b=>b.typ==='auf'&&b.zahlart==='paypal').reduce((a,b)=>a+b.betrag,0); return pp?`<span class="muted" style="font-size:13px">davon PayPal ${eur(pp)}</span>`:''; })()}</div>
     <div><span class="label">Abgebucht gesamt</span><span class="mid">${eur(sum('ab'))}</span></div></div>`;
   const op = openPay();
-  const todo = S.karten.filter(k=>k.freigegeben===false && k.wahl==='deck'), wait = S.karten.filter(k=>k.freigegeben===false && !k.wahl);
+  const todo = [], wait = [];
   $('#todoBox').innerHTML = todo.length ? `<button class="notice" data-act="todo-release" style="border:0;text-align:left;cursor:pointer;width:100%"><b>${todo.length} ${todo.length===1?'Karte wartet':'Karten warten'} auf Freischaltung</b> – Deckname gewünscht. ${S.onlyTodo?'Tippen, um alle Karten zu zeigen.':'Tippen zum Anzeigen.'}</button>`
     : wait.length ? `<div class="muted" style="font-size:14px">${wait.length} ${wait.length===1?'Karte wartet':'Karten warten'} noch auf die Auswahl der Person.</div>` : '';
   if (!todo.length) S.onlyTodo=false;
@@ -841,7 +832,7 @@ function renderKarten(){
   $('#kartenList').innerHTML = filt + (!S.karten.length ? `<div class="cards"><div class="empty">Noch keine Getränkekarten. Lege mit „+ Neue Karte“ die erste an und schick den Link an die Person.</div></div>`
     : !list.length ? `<div class="cards"><div class="empty">Keine Karte passt zu „${esc(qs)}“.</div></div>`
     : `<div class="cards">${list.map(k=>{ const b=bal[k.code]||0, max=Math.max(k.wert,b), pct=max>0?Math.max(0,Math.min(100,b/max*100)):0;
-      return `<div class="crow" role="button" tabindex="0" data-act="card" data-id="${k.code}"><span>${nameHTML(k)} <span class="muted num" style="font-size:13px">${k.code}</span>${k.aktiv?'':' <span class="chip" style="color:var(--neg);border-color:var(--neg)">gesperrt</span>'}${k.freigegeben===false?(k.wahl==='deck'?' <span class="chip" style="color:var(--on-amber);background:var(--amber);border-color:var(--amber)">Deckname vergeben</span>':' <span class="chip">wartet auf Auswahl</span>'):''}${op[k.code]?` <span class="chip" style="color:var(--neg);border-color:var(--neg)">${eur(op[k.code])} offen</span>`:''}</span>
+      return `<div class="crow" role="button" tabindex="0" data-act="card" data-id="${k.code}"><span>${nameHTML(k)} <span class="muted num" style="font-size:13px">${k.code}</span>${k.aktiv?'':' <span class="chip" style="color:var(--neg);border-color:var(--neg)">gesperrt</span>'}${op[k.code]?` <span class="chip" style="color:var(--neg);border-color:var(--neg)">${eur(op[k.code])} offen</span>`:''}</span>
       <span class="num" style="font-weight:600">${eur(b)}</span>${sentBtn(k)}<span class="meter"><i class="${b<S.config.preis?'low':''}" style="width:${pct}%"></i></span></div>`;}).join('')}</div>`);
   const names = Object.fromEntries(S.karten.map(k=>[k.code,disp(k)]));
   const recent = S.buch.filter(b=>b.typ==='ab').sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,25);
@@ -1019,7 +1010,7 @@ async function decideMode(){
 }
 
 /* ---------- Datenschutz: Schlüssel & Umstellung ---------- */
-function renderKryptoPanel(){
+function renderKryptoPanel(){ if (!$('#kryptoPanel')) return;
   const n=legacy().length, nEnc=S.karten.filter(k=>k.name_enc).length, nOk=S.karten.filter(okName).length;
   $('#kryptoPanel').innerHTML = `<h3>Datenschutz – Namen verschlüsseln</h3>
     <p class="muted" style="margin:0">Auf den Karten und in der Datenbank steht nur ein Element als Deckname. Die echten Namen werden auf dem Handy mit einem gemeinsamen Admin-Passwort verschlüsselt. Supabase sieht nur Zeichensalat. Ausnahme: Karten, bei denen eine Einwilligung erfasst ist, tragen den Klarnamen.</p>
@@ -1087,20 +1078,7 @@ async function swapKasseText(code, from, to){
   for (const e of S.kasse.filter(e=>e.karte===code && e.text && from && e.text.includes(from))){
     const text=e.text.split(from).join(to); await q(sb.from('kasse').update({text}).eq('id',e.id)); e.text=text; }
 }
-function wahlPanel(k){
-  const d = t => new Date(t).toLocaleDateString('de-DE'), code=k.code;
-  if (k.freigegeben===false && !k.wahl) return `<div class="notice stack" style="gap:6px"><b>Wartet auf die Entscheidung der Person</b><span>Die Karte ist noch gesperrt. Schick den Link – beim Öffnen wählt die Person Klarname (Einwilligung) oder Deckname. Bei Klarname wird die Karte sofort freigeschaltet.</span></div>`;
-  if (k.freigegeben===false && k.wahl==='deck'){
-    const opts=[elOf(k.name), ...freeEls()].filter(Boolean);
-    return `<div class="notice stack" style="gap:8px"><b>Deckname gewünscht (am ${d(k.wahl_am)})</b><span>Vergib den Decknamen und schalte die Karte frei.</span>
-      <select id="relEl" class="inp">${elOptions(opts, k.name)}</select>
-      <button class="btn primary" data-act="release" data-id="${code}">Deckname vergeben &amp; freischalten</button></div>`;
-  }
-  if (k.wahl==='klar') return `<div class="spread"><span>${OKCHIP} Einwilligung der Person vom ${d(k.einwilligung||k.wahl_am)}${k.name_enc?' <span class="muted">– Name wird beim Entsperren übernommen</span>':''}</span>${k.name_enc?'':`<button class="btn" data-act="ok-off" data-id="${code}">Auf Deckname umstellen</button>`}</div>`;
-  if (k.wahl==='deck') return `<div class="spread"><span class="muted">Deckname – Wunsch der Person vom ${d(k.wahl_am)}</span></div>`;
-  if (okName(k)) return `<div class="spread"><span>${OKCHIP} Einwilligung vom ${d(k.einwilligung)}</span><button class="btn" data-act="ok-off" data-id="${code}">Auf Deckname umstellen</button></div>`;
-  return '';
-}
+function wahlPanel(k){ return ''; }
 async function releaseCard(code, btn){
   const k=S.karten.find(x=>x.code===code); if (!k) return; const neu=$('#relEl').value;
   if (neu!==k.name && S.karten.some(x=>x.name===neu)) return toast(neu+' ist schon vergeben.');
@@ -1127,7 +1105,7 @@ async function applyWahl(){
   if (n) toast(n+' '+(n===1?'Karte':'Karten')+' nach Wunsch der Person umgestellt');
   return n;
 }
-const wahlOffen = () => S.karten.filter(k=>(k.wahl==='klar' && k.name_enc) || (k.wahl==='deck' && !k.name_enc && !elOf(k.name))).length;
+const wahlOffen = () => 0;
 
 function okSheet(code, on){
   const k=S.karten.find(x=>x.code===code); if (!k) return; const kn=klar(k);
@@ -1414,15 +1392,10 @@ async function entryDetail(id){
 }
 
 function cardForm(){
-  if (!hasKrypto() || !KR.key){ kryptoSheet('new-card'); return; }
-  const els = freeEls();
   openSheet(`${sheetHead('Neue Getränkekarte')}
     <form id="cardForm" class="stack" style="gap:14px">
       <div class="seg3" role="group" aria-label="Art der Karte"><button type="button" data-mode="neu" aria-pressed="true">Neu verkauft</button><button type="button" data-mode="alt" aria-pressed="false">Bestehende übernehmen</button><button type="button" data-mode="leer" aria-pressed="false">Leer anlegen</button></div>
-      <div class="field"><label class="label" for="cName">Name der Person</label><input id="cName" maxlength="60" required placeholder="Vor- und Nachname" autocomplete="off"><small class="muted" id="cNameHint">${LOCK} Wird auf diesem Gerät verschlüsselt. In der Datenbank steht nur das Element.</small></div>
-      <div class="notice">Die Person entscheidet beim ersten Öffnen ihres Links selbst: Klarname (Einwilligung) oder Deckname. Erst dann wird die Karte freigeschaltet.</div>
-      <div class="field" id="cElRow"><label class="label" for="cEl">Element (Deckname auf der Karte)</label><select id="cEl"><option value="">Zufällig aus der Empfehlungsliste</option>${elOptions(els)}</select>
-        <small class="muted">Nicht nach Initialen wählen (Neumann ≠ Neon), sonst ist der Deckname leicht zu durchschauen.</small></div>
+      <div class="field"><label class="label" for="cName">Name der Person</label><input id="cName" maxlength="60" required placeholder="Vor- und Nachname" autocomplete="off"><small class="muted" id="cNameHint">Steht so auf der Karte.</small></div>
       <div class="notice" id="cLeerInfo" hidden>Die Karte wird ohne Guthaben angelegt. Link und QR-Code kannst du sofort verschicken. Restguthaben oder eine Aufladung buchst du später in der Karte über „+ Aufladen“.</div>
       <div class="field" id="cWertRow"><label class="label" for="cWert" id="cWertLbl">Wert (€)</label><input id="cWert" inputmode="decimal" class="num" value="${centsIn(S.config.wert)}"></div>
       <label class="check" id="cPaidRow"><input type="checkbox" id="cPaid" checked><span>Bezahlt – als Einnahme ins Kassenbuch eintragen. Ohne Haken bleibt die Zahlung offen und kann später nachgebucht werden.</span></label>
@@ -1436,15 +1409,10 @@ function cardForm(){
     const alt=b.dataset.mode==='alt', leer=b.dataset.mode==='leer'; $('#cWertLbl').textContent = alt?'Restguthaben (€)':'Wert (€)'; $('#cWertRow').hidden=leer; $('#cPaidRow').hidden=alt||leer; $('#cAltInfo').hidden=!alt; $('#cLeerInfo').hidden=!leer; $('#cZahlRow').hidden=alt||leer||!$('#cPaid').checked; $('#cSave').textContent = alt?'Karte übernehmen':(leer?'Leere Karte anlegen':'Karte anlegen'); if (alt) $('#cWert').select(); });
   f.onsubmit = async ev=>{
     ev.preventDefault(); const name=$('#cName').value.trim(), wert=toCents($('#cWert').value), alt=f.dataset.mode==='alt', leer=f.dataset.mode==='leer';
-    const ok=false;
-    if (ok && !name){ toast('Bitte einen Namen angeben.'); return; }
-    if (ok && S.karten.some(k=>k.name===name)){ toast('Es gibt schon eine Karte mit dem Namen '+name+'.'); return; }
-    const el = ok ? null : ($('#cEl').value ? elOf($('#cEl').value) : randomEl());
-    if (!ok && !el){ toast('Alle 118 Elemente sind vergeben.'); return; }
-    if (!ok && S.karten.some(k=>k.name===el.name)){ toast(el.name+' ist schon vergeben.'); return; }
-    if (!ok && !KR.key){ toast('Bitte zuerst die Namen entsperren oder „Einwilligung liegt vor“ ankreuzen.'); return; }
-    const show = ok ? name : el.name;
-    const row = async () => ({name:el.name, name_enc:await enc(name), freigegeben:false});
+    if (!name){ toast('Bitte einen Namen angeben.'); return; }
+    if (S.karten.some(k=>k.name.toLowerCase()===name.toLowerCase())){ toast('Es gibt schon eine Karte mit dem Namen '+name+'.'); return; }
+    const show = name;
+    const row = async () => ({name, freigegeben:true});
     if (leer){
       if (!name){ toast('Bitte einen Namen angeben.'); return; }
       $('#cSave').disabled=true; const code=newCode();
@@ -1507,9 +1475,6 @@ function openCard(code){
   const canShare = !!navigator.share;
   const kn = klar(k);
   openSheet(`${sheetHead('Karte')}
-    ${kn && kn!==k.name ? `<div class="spread"><span class="label">Gehört</span><b>${esc(kn)}</b></div>` : k.name_enc ? `<div class="spread"><span class="lock">${LOCK} Name verschlüsselt</span><button class="btn" data-act="krypto">Entsperren</button></div>` : ''}
-    ${wahlPanel(k)}
-    ${!okName(k) && !k.name_enc && !elOf(k.name) ? `<div class="notice">Diese Karte hat noch einen Klarnamen in der Datenbank. Unter „Mehr → Datenschutz“ auf Element-Decknamen umstellen.</div>` : ''}
     ${cardHTML(code, k.name, bal, k.aktiv)}
     <div class="panel stack">
       <span class="label">Karte verschicken</span>
@@ -1579,7 +1544,7 @@ async function book(code){
     if (!r.ok){
       S.lastScan = r.fehler==='nicht_gefunden' ? {err:'Karte '+code+' nicht gefunden.', hint:'Code prüfen oder erneut scannen.'}
         : r.fehler==='deaktiviert' ? {err:'Die Karte von '+scanName({...r,code})+' ist deaktiviert.'}
-        : r.fehler==='nicht_freigegeben' ? {err:'Karte noch nicht freigeschaltet.', hint: r.wahl==='deck' ? 'Deckname gewünscht – Karte öffnen und freischalten.' : 'Die Person hat im Link noch nicht gewählt (Klarname oder Deckname).'}
+        : r.fehler==='nicht_freigegeben' ? {err:'Karte noch nicht freigeschaltet.', hint: 'Karte öffnen und prüfen.'}
         : {err:'Guthaben reicht nicht.', hint:scanName({...r,code})+' hat noch '+eur(r.guthaben)+', benötigt werden '+eur(r.betrag)+'.'};
       if (navigator.vibrate) try{navigator.vibrate([80,60,80])}catch(e){}
     } else {
@@ -1617,12 +1582,12 @@ function saveCSV(kind){
   const qv=v=>'"'+String(v??'').replace(/"/g,'""')+'"', n=c=>((c||0)/100).toFixed(2).replace('.',','); let rows;
   if (kind==='kasse'){ rows=[['Datum','Art','Kategorie','Beschreibung','Betrag','Zahlart','Beleg','Eingetragen von']];
     [...S.kasse].sort((a,b)=>a.datum.localeCompare(b.datum)||a.created_at.localeCompare(b.created_at)).forEach(e=>rows.push([e.datum,e.typ==='ein'?'Einnahme':'Ausgabe',e.kategorie,e.text,(e.typ==='ein'?'':'-')+n(e.betrag),zName(e.zahlart),e.beleg?'ja':'nein',e.von]));
-  } else { const byCode=Object.fromEntries(S.karten.map(k=>[k.code,k])); rows=[['Zeitpunkt','Karte','Element','Name','Art','Anzahl','Betrag','Zahlart','Von']];
-    [...S.buch].sort((a,b)=>a.created_at.localeCompare(b.created_at)).forEach(b=>rows.push([fmtTs(b.created_at),b.karte,byCode[b.karte]?.name,klar(byCode[b.karte])||'',b.typ==='auf'?'Aufladung':'Abbuchung',b.anzahl,(b.typ==='auf'?'':'-')+n(b.betrag),b.typ==='auf'?(b.bezahlt===false?'offen':zName(b.zahlart)):'',b.von])); }
+  } else { const byCode=Object.fromEntries(S.karten.map(k=>[k.code,k])); rows=[['Zeitpunkt','Karte','Name','Art','Anzahl','Betrag','Zahlart','Von']];
+    [...S.buch].sort((a,b)=>a.created_at.localeCompare(b.created_at)).forEach(b=>rows.push([fmtTs(b.created_at),b.karte,byCode[b.karte]?.name||'',b.typ==='auf'?'Aufladung':'Abbuchung',b.anzahl,(b.typ==='auf'?'':'-')+n(b.betrag),b.typ==='auf'?(b.bezahlt===false?'offen':zName(b.zahlart)):'',b.von])); }
   download(new Blob(['﻿'+rows.map(r=>r.map(qv).join(';')).join('\r\n')],{type:'text/csv'}), (kind==='kasse'?'Kassenbuch':'Kartenbuchungen')+'-'+today()+'.csv');
 }
 const APP_URL = BASE.replace(/index\.html$/,'');
-const appInvite = () => `Hallo, hier ist die Getränkekasse der ${S.config.einheit||'Löschzug Kleve'}:\n${APP_URL}\n\nSo wirst du Admin:\n1. Link öffnen und auf „Noch kein Konto? Konto erstellen“ tippen.\n2. Mit der E-Mail-Adresse registrieren, die ich für dich eingetragen habe, und ein eigenes Passwort wählen.\n3. Tipp: Über „Teilen“ bzw. ⋮ → „Zum Startbildschirm hinzufügen“ liegt die App als Symbol auf dem Handy.`;
+const appInvite = () => `Hallo, hier ist die Getränkekasse – ${S.config.einheit||'Löschzug Kleve'}:\n${APP_URL}\n\nSo wirst du Admin:\n1. Link öffnen und auf „Noch kein Konto? Konto erstellen“ tippen.\n2. Mit der E-Mail-Adresse registrieren, die ich für dich eingetragen habe, und ein eigenes Passwort wählen.\n3. Tipp: Über „Teilen“ bzw. ⋮ → „Zum Startbildschirm hinzufügen“ liegt die App als Symbol auf dem Handy.`;
 async function copy(text){
   try{ await navigator.clipboard.writeText(text); toast('Kopiert – jetzt in WhatsApp einfügen'); return true; }
   catch(e){

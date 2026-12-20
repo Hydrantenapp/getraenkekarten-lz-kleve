@@ -74,18 +74,16 @@ footer{padding-block:8px 24px;text-align:center;font-size:12px;color:var(--muted
   <h2>4. Welche Daten verarbeitet werden</h2>
   <h3>Karteninhaberinnen und Karteninhaber</h3>
   <ul>
-    <li>Deckname der Karte (ein chemisches Element), Kartencode und ein geheimer Zugangsschlüssel, der im persönlichen Link enthalten ist</li>
+    <li>Vor- und Nachname (steht auf der Karte), Kartencode und ein geheimer Zugangsschlüssel, der im persönlichen Link enthalten ist</li>
     <li>Guthaben, Aufladungen und Abbuchungen jeweils mit Zeitpunkt und Betrag, Zahlungsstatus von Aufladungen</li>
     <li>Status der Karte (aktiv oder gesperrt) und ob bzw. wann die Karte verschickt wurde</li>
     <li>Bei Selbstbedienung am Getränkestand: der Vermerk „Selbstbedienung“ an der jeweiligen Abbuchung</li>
-    <li>Der echte Name wird <b>nur verschlüsselt</b> gespeichert (AES-256-GCM). Der Schlüssel entsteht aus einem Passwort, das nur die Admins kennen, und wird nicht an den Datenbank-Anbieter übertragen. Ohne dieses Passwort ist der Name für niemanden lesbar, auch nicht für den Anbieter.</li>
-    <li><b>Eigene Entscheidung:</b> Beim ersten Öffnen ihres persönlichen Links wählt jede Person selbst, ob ihr Klarname auf der Karte stehen darf (Einwilligung) oder ob sie einen Decknamen möchte. Erst nach dieser Auswahl wird die Karte freigeschaltet. Gespeichert werden die Auswahl und ihr Zeitpunkt als Nachweis. Bei Einwilligung wird der Name unverschlüsselt gespeichert und ist für Admins sowie auf der eigenen Karte sichtbar.</li>
   </ul>
   <h3>Admins</h3>
   <ul>
     <li>E-Mail-Adresse und Passwort (beim Anbieter nur als Hash gespeichert), Zeitpunkte der Anmeldung</li>
     <li>Bei Buchungen wird gespeichert, welcher Admin sie eingetragen hat</li>
-    <li>Löschungen und Stornos werden in einem Protokoll festgehalten: Zeitpunkt, E-Mail des Admins, Art, Betrag, Karte (Kartencode bzw. Deckname) und der angegebene Löschgrund. Das Protokoll dient der Nachvollziehbarkeit der Kasse, ist nur für Admins lesbar und kann nicht verändert werden.</li>
+    <li>Löschungen und Stornos werden in einem Protokoll festgehalten: Zeitpunkt, E-Mail des Admins, Art, Betrag, Karte (Kartencode) und der angegebene Löschgrund. Namen werden nicht ins Protokoll übernommen. Das Protokoll dient der Nachvollziehbarkeit der Kasse, ist nur für Admins lesbar und kann nicht verändert werden.</li>
   </ul>
   <h3>Kassenbuch (nur sofern genutzt)</h3>
   <ul>
@@ -105,18 +103,14 @@ footer{padding-block:8px 24px;text-align:center;font-size:12px;color:var(--muted
   <ul>
     <li>Die App nutzt den Speicher des Browsers (localStorage), keine Werbe- oder Analyse-Cookies.</li>
     <li>Karteninhaber: Kartencode und Zugangsschlüssel, damit sich die Karte vom Startbildschirm direkt öffnet.</li>
-    <li>Admins: die Anmeldung sowie – nur wenn ausdrücklich gewählt – der Schlüssel zum Anzeigen der Namen („Auf diesem Gerät merken“). Beim Abmelden wird der Schlüssel gelöscht.</li>
+    <li>Admins: die Anmeldung.</li>
   </ul>
 
   <h2>5. Rechtsgrundlage</h2>
   <ul>
-    <li>Klarname auf der Karte: Einwilligung (Art. 6 Abs. 1 lit. a DSGVO)</li>
-    <li>Getränkekarte mit Guthaben, Aufladungen und Abbuchungen: Durchführung der Vereinbarung über die Getränkekarte (Art. 6 Abs. 1 lit. b DSGVO)</li>
+    <li>Getränkekarte mit Name, Guthaben, Aufladungen und Abbuchungen: Durchführung der Vereinbarung über die Getränkekarte (Art. 6 Abs. 1 lit. b DSGVO)</li>
     <li>Kassenbuch, Belege, Admin-Konten und technisch notwendige Daten: berechtigtes Interesse an einer ordnungsgemäßen, nachvollziehbaren und sicheren Kassenführung (Art. 6 Abs. 1 lit. f DSGVO)</li>
   </ul>
-
-  <h3>Einwilligung und Widerruf</h3>
-  <p>Die Einwilligung in die Verwendung des Klarnamens ist freiwillig. Wer nicht zustimmt, hat keinen Nachteil und erhält eine Karte mit Decknamen. Die Einwilligung kann jederzeit ohne Angabe von Gründen widerrufen werden, direkt auf der eigenen Karten-Seite unter „Name auf der Karte“ oder formlos bei der Getränkekasse. Die Karte wird dann auf einen Decknamen umgestellt und der Name verschlüsselt. Guthaben und Link bleiben erhalten. Die Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung bleibt unberührt.</p>
 
   <h2>6. Eingesetzte Dienstleister</h2>
   <h3>Supabase (Datenbank, Anmeldung, Belegfotos)</h3>

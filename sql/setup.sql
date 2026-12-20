@@ -249,8 +249,7 @@ begin
     when 'admins' then 'Admin'
     else tg_table_name end;
   if tg_table_name = 'karten' then
-    d := d - 'token' - 'name_enc';
-    if d->>'einwilligung' is not null then d := d - 'name'; end if;   -- Klarnamen nicht ins Protokoll übernehmen
+    d := d - 'token' - 'name_enc' - 'name';   -- Namen nicht ins Protokoll übernehmen
   end if;
   insert into public.protokoll(admin, aktion, bereich, karte, betrag, grund, details)
   values (auth.jwt() ->> 'email', 'gelöscht', v_bereich,
