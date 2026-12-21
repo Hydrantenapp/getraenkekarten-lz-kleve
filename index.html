@@ -323,6 +323,9 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
 .item.gtrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
 .gtrow .t b{display:inline;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;hyphens:auto}
 .gtrow.inaktiv{opacity:.55}
+.gtchips .kn{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-right:6px;border-radius:999px;background:var(--amber);color:#16201C;font:700 13px/1 var(--f-mono)}
+.korb{margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.korb .kx{cursor:pointer;font-size:15px;padding:7px 12px;border-radius:999px;font-weight:600;font-family:var(--f-body);letter-spacing:0;text-transform:none}
 .gkarte{background:#fff;color:#000;border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:16px;max-width:760px;margin:0 auto}
 .gkarte .stripe{height:12px;border-radius:4px;background:#13294B;border-bottom:4px solid #B23A2E;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .gkarte .ghead{display:flex;align-items:center;gap:18px}
@@ -436,7 +439,7 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
   <section class="view" id="v-scan" hidden>
     <h2>Karte scannen</h2>
     <div id="sorteBox"></div>
-    <div class="spread"><span class="muted"><span id="sorteLbl">Pro Getränk</span>: <b class="num" id="preisLbl">1,50 €</b></span>
+    <div class="spread" id="preisZeile"><span class="muted" id="preisInfo"><span id="sorteLbl">Pro Getränk</span>: <b class="num" id="preisLbl">1,50 €</b></span>
       <div class="qty" role="group" aria-label="Anzahl Getränke" id="qty"></div></div>
     <div id="scanResult"></div>
     <div class="scanbox" id="scanBox" hidden><video id="video" playsinline muted></video><div class="aim"></div></div>
@@ -606,7 +609,7 @@ const $ = s => document.querySelector(s);
 const KASSE_KEY='lzKasseAus';
 const kasseAus = (()=>{ try{ return localStorage.getItem(KASSE_KEY)==='1'; }catch(e){ return false; } })();
 const S = { mode:'loading', tab: kasseAus ? 'karten' : 'kasse', kasseAus, session:null, config:{einheit:'Löschzug Kleve', preis:150, wert:1000},
-  kasse:[], karten:[], buch:[], admins:[], qty:1, lastScan:null, getraenke:[], zaehler:[], gtOk:true, sorte:null, zapfSorte:null, posterSorte:null, holder:null, holderData:null, sheet:null, signup:false, klar:{}, klarCache:{} };
+  kasse:[], karten:[], buch:[], admins:[], qty:1, lastScan:null, getraenke:[], zaehler:[], gtOk:true, korb:{}, zapfSorte:null, posterSorte:null, holder:null, holderData:null, sheet:null, signup:false, klar:{}, klarCache:{} };
 const ANF = 'Anfangsbestand (Übertrag)';
 const KAT_IN = ['Getränkekarten-Verkauf', ANF,'Barverkauf','Pfandrückgabe','Spende/Zuschuss','Sonstiges'];
 const KAT_OUT = ['Getränkeeinkauf','Pfand','Verbrauchsmaterial','Sonstiges'];
@@ -988,17 +991,22 @@ function renderKarten(){
 const scanName = r => { const k=S.karten.find(x=>x.code===r.code); return k ? disp(k) : (r.name||r.code); };
 const gtAktiv = () => S.getraenke.filter(g=>g.aktiv);
 const gtByKurz = k => S.getraenke.find(g=>g.kurz===k) || null;
+const korbListe = () => Object.entries(S.korb).filter(([,n])=>n>0).map(([k,n])=>({k, n, g:gtByKurz(k)})).filter(x=>x.g && x.g.aktiv);
+const korbSumme = () => korbListe().reduce((a,x)=>a+x.g.preis*x.n,0);
 function renderScan(){
-  const akt=gtAktiv(); if (S.sorte && !akt.some(g=>g.kurz===S.sorte)) S.sorte=null;
-  const sel=gtByKurz(S.sorte);
-  $('#sorteBox').innerHTML = akt.length ? `<div class="chips gtchips" role="group" aria-label="Getränk"><button data-act="sorte" data-k="" aria-pressed="${!S.sorte}">Standard · ${eur(S.config.preis)}</button>${akt.map(g=>`<button data-act="sorte" data-k="${g.kurz}" aria-pressed="${S.sorte===g.kurz}">${esc(g.name)} · ${eur(g.preis)}</button>`).join('')}</div>` : '';
-  $('#sorteLbl').textContent = sel ? sel.name : 'Pro Getränk';
-  $('#preisLbl').textContent = eur(sel ? sel.preis : S.config.preis);
+  const akt=gtAktiv(), korb=korbListe(); S.korb=Object.fromEntries(korb.map(x=>[x.k,x.n]));
+  $('#sorteBox').innerHTML = akt.length ? `<div class="label" style="margin-bottom:6px">Getränke antippen – mehrfach tippen für mehrere</div>
+    <div class="chips gtchips" role="group" aria-label="Getränke">${akt.map(g=>{ const n=S.korb[g.kurz]||0; return `<button data-act="korb-add" data-k="${g.kurz}" aria-pressed="${n>0}">${n?`<span class="kn">${n}</span>`:''}${esc(g.name)} · ${eur(g.preis)}</button>`; }).join('')}</div>
+    ${korb.length?`<div class="korb"><div class="row" style="gap:6px">${korb.map(x=>`<button class="chip kx" data-act="korb-minus" data-k="${x.k}" title="Eins weniger">${x.n}× ${esc(x.g.name)} <span aria-hidden="true">−</span></button>`).join('')}</div>
+      <div class="spread"><b>Zusammen</b><span class="row" style="gap:10px;align-items:center"><b class="num" style="font-size:20px">${eur(korbSumme())}</b><button class="btn" data-act="korb-leer">Leeren</button></span></div></div>`:''}` : '';
+  $('#sorteLbl').textContent = korb.length ? 'Ausgewählt' : (akt.length ? 'Ohne Auswahl (Standard)' : 'Pro Getränk');
+  $('#preisLbl').textContent = eur(korb.length ? korbSumme() : S.config.preis);
+  $('#qty').hidden = !!korb.length; $('#preisInfo').hidden = !!korb.length;
   $('#qty').innerHTML = [1,2,3,4].map(n=>`<button data-act="qty" data-n="${n}" aria-pressed="${S.qty===n}">${n}×</button>`).join('');
   const r = S.lastScan, el = $('#scanResult');
   if (!r){ el.innerHTML=''; return; }
   if (r.err){ el.innerHTML = `<div class="result err" role="status"><b>${esc(r.err)}</b>${r.hint?`<span class="muted">${esc(r.hint)}</span>`:''}</div>`; return; }
-  el.innerHTML = `<div class="result" role="status"><div class="spread"><span class="label">Abgebucht${r.getraenk?' · '+esc(r.getraenk):''}${r.anzahl>1?' · '+r.anzahl+'×':''}</span><span class="muted num">${fmtTs(r.ts)}</span></div>
+  el.innerHTML = `<div class="result" role="status"><div class="spread"><span class="label">Abgebucht${r.getraenk?' · '+esc(r.getraenk):''}${r.anzahl>1&&!(r.getraenk||'').includes('×')?' · '+r.anzahl+'×':''}</span><span class="muted num">${fmtTs(r.ts)}</span></div>
     <div class="spread"><h3>${esc(scanName(r))}</h3><span class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${!r.undone && Date.now()-r.ts<4000 && !reduced() ? MUG('mugsvg mugmini') : ''}<span class="big neg">−${eur(r.betrag)}</span></span></div>
     <div class="spread"><span class="muted">Restguthaben</span><b class="num" style="font-size:20px">${eur(r.guthaben)}</b></div>
     ${r.undone?'<span class="muted">Abbuchung zurückgenommen.</span>':`<button class="btn" data-act="undo">Rückgängig</button>`}</div>`;
@@ -1384,7 +1392,9 @@ async function hScanStart(){
 }
 function hScanStop(){ clearTimeout(hTimer); if (hStream){ hStream.getTracks().forEach(t=>t.stop()); hStream=null; } }
 function hHandle(raw, fromPhoto){
-  if (isZapfCode(raw)){ try{ const v=new URL(raw).searchParams.get('zapf'); S.zapfSorte = v && v!=='1' ? v.toUpperCase() : null; }catch(e){ S.zapfSorte=null; } hScanStop(); closeSheet(); S.zapfState={}; S.mode='zapf'; S.holderLoaded=true; render(); scrollTo(0,0); zapfGo(false); return true; }
+  if (isZapfCode(raw)){ const more=!!S.zapfMore, list = more ? ((S.zapfState&&S.zapfState.list)||[]) : []; S.zapfMore=false;
+    try{ const v=new URL(raw).searchParams.get('zapf'); S.zapfSorte = v && v!=='1' ? v.toUpperCase() : null; }catch(e){ S.zapfSorte=null; }
+    hScanStop(); closeSheet(); S.zapfState={list}; S.mode='zapf'; S.holderLoaded=true; render(); scrollTo(0,0); zapfGo(more); return true; }
   if (raw){ const m=$('#hScanMsg'); if (m) m.innerHTML='<b>Das ist nicht der Code vom Getränkestand.</b> Bitte den Aushang „Getränk genommen? Hier scannen!“ scannen.'; }
   else if (fromPhoto){ const m=$('#hScanMsg'); if (m) m.textContent='Kein QR-Code erkannt. Bitte näher ran und scharf fotografieren.'; }
   return false;
@@ -1501,10 +1511,11 @@ function renderZapf(){
     const r=z.done;
     const bub = Array.from({length:14},(_,i)=>`<i style="--x:${5+Math.random()*90}%;--s:${6+Math.random()*14}px;--d:${1.6+Math.random()*1.4}s;--w:${(i*0.12).toFixed(2)}s"></i>`).join('');
     box.innerHTML = `<div class="done" role="status"><div class="bubbles" aria-hidden="true">${bub}</div><div class="ok">${OKSVG}</div><b style="font-size:20px">${r.getraenk?esc(r.getraenk)+' – Prost!':'Abgebucht – Prost!'}</b>
-      <span class="big neg">−${eur(r.betrag)}</span><span class="muted">${esc(d.name)} · Restguthaben ${eur(d.guthaben)}</span></div>
+      <span class="big neg">−${eur(r.betrag)}</span><span class="muted">${esc(d.name)} · Restguthaben ${eur(d.guthaben)}</span>
+      ${(z.list||[]).length>1?`<span class="muted" style="font-size:14px">Zusammen: ${z.list.map(x=>esc(x.name)).join(', ')} · −${eur(z.list.reduce((a,x)=>a+x.betrag,0))}</span>`:''}</div>
       ${z.err?`<div class="notice">${esc(z.err)}</div>`:''}
       <span class="muted" style="text-align:center;font-size:14px">Versehentlich abgebucht? Sag an der Getränkekasse Bescheid, dort wird es storniert.</span>
-      ${again}${tail}`; return;
+      ${again}${d.selbstbedienung && d.aktiv && d.guthaben>0 ? `<button class="btn wide" data-act="zapf-more">+ Anderes Getränk dazu – Code scannen</button>` : ''}${tail}`; return;
   }
   const msg = z.err ? esc(z.err)
     : !d.selbstbedienung ? 'Die Selbstbedienung ist gerade ausgeschaltet. Bitte an der Kasse abbuchen lassen.'
@@ -1527,7 +1538,7 @@ async function zapfGo(bewusst){
         : r.fehler==='getraenk' ? 'Dieses Getränk gibt es so nicht mehr. Bitte den aktuellen Code am Getränkestand scannen.' : 'Karte nicht gefunden.';
       if (navigator.vibrate) try{navigator.vibrate([80,60,80])}catch(e){}
     } else {
-      z.done = {...r, ts:Date.now()}; if (navigator.vibrate) try{navigator.vibrate(60)}catch(e){}
+      z.done = {...r, ts:Date.now()}; (z.list||(z.list=[])).push({name:r.getraenk||'Getränk', betrag:r.betrag}); if (navigator.vibrate) try{navigator.vibrate(60)}catch(e){}
       S.holderData.guthaben = r.guthaben; seenSet(S.holder.k, r.guthaben); lastBal[S.holder.k]=r.guthaben;
     }
   }catch(e){ z.err = /selbst_abbuchen|function/i.test(e.message||'') ? 'Die Selbstbedienung ist noch nicht eingerichtet.' : 'Keine Verbindung. Bitte erneut versuchen.'; }
@@ -1784,17 +1795,19 @@ async function compress(file){
 async function book(code){
   if (busy) return; busy=true;
   try{
-    const args = {p_code:code, p_anzahl:S.qty}; if (S.sorte) args.p_getraenk = S.sorte;
+    const korb = korbListe(), args = {p_code:code, p_anzahl:S.qty};
+    if (korb.length) args.p_posten = korb.map(x=>({k:x.k, n:x.n}));
     const r = await q(sb.rpc('abbuchen', args));
     if (!r.ok){
       S.lastScan = r.fehler==='nicht_gefunden' ? {err:'Karte '+code+' nicht gefunden.', hint:'Code prüfen oder erneut scannen.'}
         : r.fehler==='deaktiviert' ? {err:'Die Karte von '+scanName({...r,code})+' ist deaktiviert.'}
         : r.fehler==='nicht_freigegeben' ? {err:'Karte noch nicht freigeschaltet.', hint: 'Karte öffnen und prüfen.'}
-        : r.fehler==='getraenk' ? {err:'Dieses Getränk ist nicht mehr aktiv.', hint:'Unter „Mehr → Getränke“ prüfen.'}
+        : r.fehler==='getraenk' ? {err:'Ein Getränk ist nicht mehr aktiv.', hint:'Unter „Mehr → Getränke“ prüfen.'}
+        : r.fehler==='zu_viele' ? {err:'Zu viele Getränke auf einmal (höchstens 30).'}
         : {err:'Guthaben reicht nicht.', hint:scanName({...r,code})+' hat noch '+eur(r.guthaben)+', benötigt werden '+eur(r.betrag)+'.'};
       if (navigator.vibrate) try{navigator.vibrate([80,60,80])}catch(e){}
     } else {
-      S.lastScan = {...r, code, sorte:S.sorte, ts:Date.now()}; S.qty=1; if (navigator.vibrate) try{navigator.vibrate(60)}catch(e){}
+      S.lastScan = {...r, code, posten:korb.map(x=>({k:x.k, n:x.n})), ts:Date.now()}; S.qty=1; S.korb={}; if (navigator.vibrate) try{navigator.vibrate(60)}catch(e){}
       loadAll();
     }
   }catch(e){ S.lastScan={err:'Abbuchen fehlgeschlagen.', hint:e.message||'Verbindung prüfen.'}; }
@@ -1858,7 +1871,9 @@ document.addEventListener('click', async ev=>{
     else if (a==='new-card') cardForm();
     else if (a==='card') openCard(id);
     else if (a==='qty'){ S.qty=+t.dataset.n; renderScan(); }
-    else if (a==='sorte'){ S.sorte=t.dataset.k||null; renderScan(); }
+    else if (a==='korb-add'){ const k=t.dataset.k; S.korb[k]=Math.min(10,(S.korb[k]||0)+1); renderScan(); }
+    else if (a==='korb-minus'){ const k=t.dataset.k; S.korb[k]=Math.max(0,(S.korb[k]||0)-1); renderScan(); }
+    else if (a==='korb-leer'){ S.korb={}; renderScan(); }
     else if (a==='gt-edit') gtSheet(t.dataset.id);
     else if (a==='gt-new') gtSheet(null);
     else if (a==='gt-qr') zapfQrSheet(t.dataset.k);
@@ -1868,7 +1883,7 @@ document.addEventListener('click', async ev=>{
     else if (a==='cam-start') camStart();
     else if (a==='cam-stop') camStop();
     else if (a==='manual-book'){ const c=parseCode($('#manualCode').value); if(!c){ toast('Bitte einen gültigen Code eingeben.'); return; } $('#manualCode').value=''; await book(c); }
-    else if (a==='undo'){ const r=S.lastScan; if(!r||!r.id) return; await loeschen('buchung', r.id, 'Rückgängig direkt nach dem Scan'); if (r.sorte) { try{ await q(sb.rpc('getraenk_zuruecknehmen',{p_getraenk:r.sorte, p_anzahl:r.anzahl||1})); }catch(e){ console.warn(e); } } r.undone=true; r.guthaben+=r.betrag; renderScan(); toast('Abbuchung zurückgenommen'); loadAll(); }
+    else if (a==='undo'){ const r=S.lastScan; if(!r||!r.id) return; await loeschen('buchung', r.id, 'Rückgängig direkt nach dem Scan'); for (const x of (r.posten||[])) { try{ await q(sb.rpc('getraenk_zuruecknehmen',{p_getraenk:x.k, p_anzahl:x.n})); }catch(e){ console.warn(e); } } r.undone=true; r.guthaben+=r.betrag; renderScan(); toast('Abbuchung zurückgenommen'); loadAll(); }
     else if (a==='share'){ try{ await navigator.share({title:'Getränkekarte', text:shareText(k)}); markSent(id); }catch(e){} }
     else if (a==='copy-msg'){ if (await copy(shareText(k))) markSent(id); }
     else if (a==='save-img'){ const blob=await cardImage(k), file=new File([blob],'Getraenkekarte-'+k.code+'.png',{type:'image/png'});
@@ -1895,6 +1910,7 @@ document.addEventListener('click', async ev=>{
     else if (a==='to-admin'){ S.zapf=false; S.zapfState=null; S.wantCard=false; try{ history.replaceState(null,'',BASE); }catch(e){} decideMode(); }
     else if (a==='zapf-open'){ S.zapfState={}; S.mode='zapf'; S.holderLoaded=true; render(); scrollTo(0,0); zapfGo(true); }
     else if (a==='zapf-card'){ S.zapf=false; S.zapfState=null; try{ history.replaceState(null,'',BASE); }catch(e){} S.mode='holder'; render(); loadHolder(); }
+    else if (a==='zapf-more'){ S.zapfMore=true; hScanOpen(); }
     else if (a==='zapf-again'){ S.zapfState={...S.zapfState, err:null}; await zapfGo(true); }
     else if (a==='poster-print'){ document.body.classList.add('printPoster'); window.print(); setTimeout(()=>document.body.classList.remove('printPoster'),1000); }
     else if (a==='poster-png') posterPNG();

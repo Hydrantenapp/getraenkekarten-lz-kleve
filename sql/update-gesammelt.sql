@@ -1,7 +1,7 @@
 -- ============================================================
 -- Getränkekarten LZ Kleve – gesammeltes Update
 -- Komplett in den SQL Editor einfügen und "Run" drücken. Kann mehrfach ausgeführt werden.
--- Enthält: Namen nicht ins Löschprotokoll, Getränkeliste mit eigenen Preisen und QR-Codes, anonyme Getränke-Statistik
+-- Enthält: Namen nicht ins Löschprotokoll, Getränkeliste mit eigenen Preisen und QR-Codes, mehrere Getränke auf einmal, anonyme Getränke-Statistik
 -- ============================================================
 
 -- ---------- 1. Löschprotokoll ohne Namen ----------
@@ -75,35 +75,52 @@ begin
   if v_id is not null then perform public.getraenk_zaehlen(v_id, -greatest(1, least(coalesce(p_anzahl,1), 10))); end if;
 end $$;
 
--- Abbuchen an der Kasse (optional mit Getränk)
+-- Abbuchen an der Kasse (optional mit Getränk oder mehreren Getränken auf einmal)
 drop function if exists public.abbuchen(text, int);
-create or replace function public.abbuchen(p_code text, p_anzahl int default 1, p_getraenk text default null) returns json
+drop function if exists public.abbuchen(text, int, text);
+create or replace function public.abbuchen(p_code text, p_anzahl int default 1, p_getraenk text default null, p_posten jsonb default null) returns json
 language plpgsql security definer set search_path = public as $$
 declare
-  k public.karten; g public.getraenke;
+  k public.karten; g public.getraenke; x jsonb;
   v_anz int := greatest(1, least(coalesce(p_anzahl, 1), 10));
-  v_preis int; v_bal int; v_betrag int; v_id uuid;
+  v_std int; v_n int; v_bal int; v_betrag int := 0; v_id uuid; v_label text := null;
+  v_ids uuid[] := '{}'; v_ns int[] := '{}';
 begin
   if not public.is_admin() then raise exception 'Keine Berechtigung'; end if;
   select * into k from public.karten where code = upper(p_code) for update;
   if not found then return json_build_object('ok', false, 'fehler', 'nicht_gefunden'); end if;
   if not k.aktiv then return json_build_object('ok', false, 'fehler', 'deaktiviert', 'name', k.name); end if;
   if not k.freigegeben then return json_build_object('ok', false, 'fehler', 'nicht_freigegeben', 'name', k.name, 'wahl', k.wahl); end if;
-  if p_getraenk is not null then
-    select * into g from public.getraenke where kurz = upper(p_getraenk) and aktiv;
-    if not found then return json_build_object('ok', false, 'fehler', 'getraenk'); end if;
-    v_preis := g.preis;
-  else
-    select preis into v_preis from public.config where id = 1;
+  select preis into v_std from public.config where id = 1;
+  if p_posten is null then   -- ein Getränk (wie bisher)
+    p_posten := jsonb_build_array(jsonb_build_object('k', p_getraenk, 'n', v_anz));
   end if;
-  v_betrag := v_preis * v_anz;
+  if jsonb_typeof(p_posten) <> 'array' or jsonb_array_length(p_posten) = 0 then return json_build_object('ok', false, 'fehler', 'leer'); end if;
+  v_anz := 0;
+  for x in select * from jsonb_array_elements(p_posten) loop
+    v_n := greatest(1, least(coalesce((x->>'n')::int, 1), 10));
+    if coalesce(x->>'k', '') = '' then
+      v_betrag := v_betrag + v_std * v_n;
+      v_label := concat_ws(', ', v_label, v_n || '× Getränk');
+    else
+      select * into g from public.getraenke where kurz = upper(x->>'k') and aktiv;
+      if not found then return json_build_object('ok', false, 'fehler', 'getraenk'); end if;
+      v_betrag := v_betrag + g.preis * v_n;
+      v_ids := v_ids || g.id; v_ns := v_ns || v_n;
+      v_label := concat_ws(', ', v_label, v_n || '× ' || g.name);
+    end if;
+    v_anz := v_anz + v_n;
+  end loop;
+  if v_anz > 30 then return json_build_object('ok', false, 'fehler', 'zu_viele'); end if;
   select coalesce(sum(case when typ = 'auf' then betrag else -betrag end), 0) into v_bal from public.buchungen where karte = k.code;
   if v_bal < v_betrag then
     return json_build_object('ok', false, 'fehler', 'guthaben', 'name', k.name, 'guthaben', v_bal, 'betrag', v_betrag);
   end if;
-  insert into public.buchungen(karte, typ, betrag, anzahl) values (k.code, 'ab', v_betrag, v_anz) returning id into v_id;   -- ohne Getränk!
-  if g.id is not null then perform public.getraenk_zaehlen(g.id, v_anz); end if;
-  return json_build_object('ok', true, 'id', v_id, 'code', k.code, 'name', k.name, 'getraenk', g.name,
+  insert into public.buchungen(karte, typ, betrag, anzahl) values (k.code, 'ab', v_betrag, v_anz) returning id into v_id;   -- nur Summe, ohne Getränke!
+  for i in 1 .. coalesce(array_length(v_ids, 1), 0) loop perform public.getraenk_zaehlen(v_ids[i], v_ns[i]); end loop;
+  if jsonb_array_length(p_posten) = 1 and v_anz = 1 and position('×' in v_label) > 0 then v_label := split_part(v_label, '× ', 2); end if;
+  if v_label = 'Getränk' or v_label = v_anz || '× Getränk' then v_label := null; end if;
+  return json_build_object('ok', true, 'id', v_id, 'code', k.code, 'name', k.name, 'getraenk', v_label,
                            'betrag', v_betrag, 'anzahl', v_anz, 'guthaben', v_bal - v_betrag);
 end $$;
 
@@ -162,10 +179,10 @@ language sql stable security definer set search_path = public as $$
   where c.id = 1 and k.code = upper(p_code) and k.token = p_token;
 $$;
 
-revoke execute on function public.abbuchen(text, int, text), public.selbst_abbuchen(text, text, int, boolean, text),
+revoke execute on function public.abbuchen(text, int, text, jsonb), public.selbst_abbuchen(text, text, int, boolean, text),
   public.getraenk_zuruecknehmen(text, int), public.karte_anzeigen(text, text) from public, anon;
 grant execute on function public.selbst_abbuchen(text, text, int, boolean, text), public.karte_anzeigen(text, text) to anon, authenticated;
-grant execute on function public.abbuchen(text, int, text), public.getraenk_zuruecknehmen(text, int) to authenticated;
+grant execute on function public.abbuchen(text, int, text, jsonb), public.getraenk_zuruecknehmen(text, int) to authenticated;
 
 notify pgrst, 'reload schema';
 select 'Update fertig' as status;
