@@ -320,11 +320,14 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
 .gtchips{display:flex;flex-wrap:wrap;gap:8px}
 .gtchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer}
 .gtchips button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
-.item.gtrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
-.gtrow .t b{display:inline;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;hyphens:auto}
+.item.gtrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.gtrow .t b{display:inline;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
 .gtrow.inaktiv{opacity:.55}
+.gtrow .gp{display:block;color:var(--muted);font-size:15px;margin-top:2px}
 .gtchips .kn{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-right:6px;border-radius:999px;background:var(--amber);color:#16201C;font:700 13px/1 var(--f-mono)}
 .korb{margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.plist > div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.plist > div:last-child{border-bottom:0}
 .korb .kx{cursor:pointer;font-size:15px;padding:7px 12px;border-radius:999px;font-weight:600;font-family:var(--f-body);letter-spacing:0;text-transform:none}
 .gkarte{background:#fff;color:#000;border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:16px;max-width:760px;margin:0 auto}
 .gkarte .stripe{height:12px;border-radius:4px;background:#13294B;border-bottom:4px solid #B23A2E;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -332,6 +335,7 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
 .gkarte .ghead img{width:90px;height:90px;object-fit:contain}
 .gkarte .ghead h1{font-family:var(--f-display);font-size:40px;line-height:1;margin:0;color:#13294B}
 .gkarte .ghead span{color:#444}
+.gkarte .gsec{font-family:var(--f-display);font-size:26px;color:#13294B;margin:4px 0 -4px;border-bottom:2px solid #B23A2E;padding-bottom:2px}
 .gkarte .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .gkarte .gtile{border:2px solid #13294B;border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;break-inside:avoid}
 .gkarte .gtile b{font-family:var(--f-display);font-size:24px;line-height:1.05}
@@ -544,7 +548,7 @@ footer.copy{padding-block:8px 20px;text-align:center;font-size:12px;line-height:
       </div>
     </details>
     <details class="group" id="grp-getraenke" data-grp="getraenke">
-      <summary><span><b>Getränke</b><small>Getränke mit eigenem Preis und QR-Code, Statistik</small></span></summary>
+      <summary><span><b>Getränke & Essen</b><small>Preislisten mit eigenem Preis und QR-Code, Statistik</small></span></summary>
       <div class="stack groupBody">
     <div class="panel stack" id="gtPanel"></div>
     <div class="panel stack" id="gtStat"></div>
@@ -810,7 +814,7 @@ const zChip = z => z==='paypal' ? ' <span class="chip pp">PayPal</span>' : '';
 const zName = z => z==='paypal' ? 'PayPal' : 'Bar';
 document.addEventListener('click', ev=>{ const b=ev.target.closest('.zseg button'); if (!b) return; b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
 function histHTML(list, adm){
-  return list.length ? `<div class="list">${list.map(b=>`<${adm&&b.id?`button class="item" data-act="storno" data-id="${b.id}" title="Tippen zum Stornieren bzw. Löschen"`:'div class="item"'}><span class="date">${fmtTs(b.created_at).replace(', ','<br>')}</span><span class="t"><b>${b.typ==='auf'?'Aufgeladen':'Getränk'+(b.anzahl>1?' ×'+b.anzahl:'')}</b>${b.selbst||b.von==='Selbstbedienung'?' <span class="chip">selbst</span>':''}${b.typ==='auf'?zChip(b.zahlart):''}</span><span class="amt ${b.typ==='auf'?'pos':'neg'}">${b.typ==='auf'?'+':'−'}${eur(b.betrag)}</span></${adm&&b.id?'button':'div'}>`).join('')}</div>` : '<div class="list"><div class="empty">Noch keine Buchungen.</div></div>';
+  return list.length ? `<div class="list">${list.map(b=>`<${adm&&b.id?`button class="item" data-act="storno" data-id="${b.id}" title="Tippen zum Stornieren bzw. Löschen"`:'div class="item"'}><span class="date">${fmtTs(b.created_at).replace(', ','<br>')}</span><span class="t"><b>${b.typ==='auf'?'Aufgeladen':'Verzehr'+(b.anzahl>1?' ×'+b.anzahl:'')}</b>${b.selbst||b.von==='Selbstbedienung'?' <span class="chip">selbst</span>':''}${b.typ==='auf'?zChip(b.zahlart):''}</span><span class="amt ${b.typ==='auf'?'pos':'neg'}">${b.typ==='auf'?'+':'−'}${eur(b.betrag)}</span></${adm&&b.id?'button':'div'}>`).join('')}</div>` : '<div class="list"><div class="empty">Noch keine Buchungen.</div></div>';
 }
 function setIcon(th){
   th = th || themeOf(null);
@@ -909,9 +913,9 @@ function renderHolder(){
   const low = d.aktiv && d.guthaben < d.preis;
   const namePanel = '';
   $('#holderInfo').innerHTML = `
-    ${d.selbstbedienung && d.aktiv && d.freigegeben!==false ? `<button class="btn primary wide" data-act="hscan" style="min-height:64px;font-size:19px;gap:10px"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Getränk nehmen – Code am Getränkestand scannen</button>` : ''}
+    ${d.selbstbedienung && d.aktiv && d.freigegeben!==false ? `<button class="btn primary wide" data-act="hscan" style="min-height:64px;font-size:19px;gap:10px"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Nehmen &amp; bezahlen – Code am Stand scannen</button>` : ''}
     <h3>Verlauf</h3>${histHTML(d.verlauf||[])}
-    ${(d.getraenke||[]).length ? `<details class="panel"><summary>Preise</summary><div class="list" style="margin-top:10px">${d.getraenke.map(g=>`<div class="spread"><span>${esc(g.name)}</span><b class="num">${eur(g.preis)}</b></div>`).join('')}</div></details>`
+    ${(d.getraenke||[]).length ? `<details class="panel"><summary>Preise</summary>${ARTEN.map(([art,titel])=>{ const l=d.getraenke.filter(g=>artOf(g)===art); return l.length?`<div class="label" style="margin:14px 0 2px">${titel}</div><div class="plist">${l.map(g=>`<div><span>${esc(g.name)}</span><b class="num">${eur(g.preis)}</b></div>`).join('')}</div>`:''; }).join('')}</details>`
       : ''}
     ${!d.aktiv?`<div class="notice"><b>Diese Karte ist gesperrt.</b> Bitte wende dich an die Getränkekasse.</div>`:''}
     ${low?`<div class="notice">Dein Guthaben reicht für kein Getränk mehr. Lade die Karte an der Kasse auf.</div>`:''}
@@ -995,8 +999,9 @@ const korbListe = () => Object.entries(S.korb).filter(([,n])=>n>0).map(([k,n])=>
 const korbSumme = () => korbListe().reduce((a,x)=>a+x.g.preis*x.n,0);
 function renderScan(){
   const akt=gtAktiv(), korb=korbListe(); S.korb=Object.fromEntries(korb.map(x=>[x.k,x.n]));
-  $('#sorteBox').innerHTML = akt.length ? `<div class="label" style="margin-bottom:6px">Getränke antippen – mehrfach tippen für mehrere</div>
-    <div class="chips gtchips" role="group" aria-label="Getränke">${akt.map(g=>{ const n=S.korb[g.kurz]||0; return `<button data-act="korb-add" data-k="${g.kurz}" aria-pressed="${n>0}">${n?`<span class="kn">${n}</span>`:''}${esc(g.name)} · ${eur(g.preis)}</button>`; }).join('')}</div>
+  const chip = g=>{ const n=S.korb[g.kurz]||0; return `<button data-act="korb-add" data-k="${g.kurz}" aria-pressed="${n>0}">${n?`<span class="kn">${n}</span>`:''}${esc(g.name)} · ${eur(g.preis)}</button>`; };
+  const grp = ARTEN.map(([art,titel])=>{ const l=akt.filter(g=>artOf(g)===art); return l.length?`<div class="label" style="margin:10px 0 6px">${titel}</div><div class="chips gtchips" role="group" aria-label="${titel}">${l.map(chip).join('')}</div>`:''; }).join('');
+  $('#sorteBox').innerHTML = akt.length ? `<div class="muted" style="font-size:14px">Antippen – mehrfach tippen für mehrere</div>${grp}
     ${korb.length?`<div class="korb"><div class="row" style="gap:6px">${korb.map(x=>`<button class="chip kx" data-act="korb-minus" data-k="${x.k}" title="Eins weniger">${x.n}× ${esc(x.g.name)} <span aria-hidden="true">−</span></button>`).join('')}</div>
       <div class="spread"><b>Zusammen</b><span class="row" style="gap:10px;align-items:center"><b class="num" style="font-size:20px">${eur(korbSumme())}</b><button class="btn" data-act="korb-leer">Leeren</button></span></div></div>`:''}` : '';
   $('#sorteLbl').textContent = korb.length ? 'Ausgewählt' : (akt.length ? 'Ohne Auswahl (Standard)' : 'Pro Getränk');
@@ -1007,7 +1012,7 @@ function renderScan(){
   if (!r){ el.innerHTML=''; return; }
   if (r.err){ el.innerHTML = `<div class="result err" role="status"><b>${esc(r.err)}</b>${r.hint?`<span class="muted">${esc(r.hint)}</span>`:''}</div>`; return; }
   el.innerHTML = `<div class="result" role="status"><div class="spread"><span class="label">Abgebucht${r.getraenk?' · '+esc(r.getraenk):''}${r.anzahl>1&&!(r.getraenk||'').includes('×')?' · '+r.anzahl+'×':''}</span><span class="muted num">${fmtTs(r.ts)}</span></div>
-    <div class="spread"><h3>${esc(scanName(r))}</h3><span class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${!r.undone && Date.now()-r.ts<4000 && !reduced() ? MUG('mugsvg mugmini') : ''}<span class="big neg">−${eur(r.betrag)}</span></span></div>
+    <div class="spread"><h3>${esc(scanName(r))}</h3><span class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">${!r.undone && Date.now()-r.ts<4000 && !reduced() && (!(r.posten||[]).length || r.posten.some(x=>artOf(gtByKurz(x.k))==='getraenk')) ? MUG('mugsvg mugmini') : ''}<span class="big neg">−${eur(r.betrag)}</span></span></div>
     <div class="spread"><span class="muted">Restguthaben</span><b class="num" style="font-size:20px">${eur(r.guthaben)}</b></div>
     ${r.undone?'<span class="muted">Abbuchung zurückgenommen.</span>':`<button class="btn" data-act="undo">Rückgängig</button>`}</div>`;
 }
@@ -1087,7 +1092,7 @@ function renderBericht(){
       <span class="sec">Getränkekarten im Zeitraum</span>
       ${row('Neue Karten', neu)}
       ${row('Aufladungen ('+auf.length+')', eur(auf.reduce((s,b)=>s+b.betrag,0)))}
-      ${row('Getränke abgebucht ('+ab.reduce((s,b)=>s+(b.anzahl||1),0)+')', eur(ab.reduce((s,b)=>s+b.betrag,0)))}
+      ${row('Abgebucht ('+ab.reduce((s,b)=>s+(b.anzahl||1),0)+')', eur(ab.reduce((s,b)=>s+b.betrag,0)))}
       ${row('Offenes Kartenguthaben am '+dDE(bis), eur(offenKarten))}
       ${row('Noch nicht bezahlte Karten (heute)', eur(opSum))}
       ${row('Frei verfügbar am '+dDE(bis)+' (Bestand − Kartenguthaben)', eur(ende-offenKarten),'tot')}
@@ -1311,44 +1316,51 @@ async function setOk(code, on, btn){
 
 /* ---------- Getränke (eigener Preis + QR-Code; Statistik nur als Monatssumme, ohne Bezug zur Person) ---------- */
 const monKey = d => { const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); };
+const ARTEN = [['getraenk','Getränke','Getränk','z. B. Cola Zero'],['essen','Essen','Essen','z. B. Bratwurst']];
+const artOf = g => g && g.art==='essen' ? 'essen' : 'getraenk';
 function renderGetraenke(){
   if (!$('#gtPanel')) return;
-  if (!S.gtOk){ $('#gtPanel').innerHTML = `<h3>Getränke</h3><div class="notice">Datenbank-Update fehlt: bitte <b>update-gesammelt.sql</b> im Supabase SQL Editor ausführen.</div>`; $('#gtStat').hidden=true; return; }
+  if (!S.gtOk){ $('#gtPanel').innerHTML = `<h3>Getränke & Essen</h3><div class="notice">Datenbank-Update fehlt: bitte <b>update-gesammelt.sql</b> im Supabase SQL Editor ausführen.</div>`; $('#gtStat').hidden=true; return; }
   $('#gtStat').hidden=false;
-  const list=S.getraenke;
-  $('#gtPanel').innerHTML = `<div class="spread"><h3>Getränke</h3><button class="btn primary" data-act="gt-new">+ Getränk</button></div>
-    <p class="muted" style="margin:0">Jedes Getränk hat einen eigenen Preis und einen eigenen QR-Code für den Getränkestand. Ohne Getränke gilt der Standardpreis.</p>
-    ${list.length ? `<div class="list">${list.map(g=>`<div class="item gtrow ${g.aktiv?'':'inaktiv'}"><span class="t"><b>${esc(g.name)}</b>${g.aktiv?'':' <span class="chip">aus</span>'}</span><span class="num">${eur(g.preis)}</span>
-      <span class="row" style="gap:6px;flex-wrap:nowrap">${g.aktiv?`<button class="btn" data-act="gt-qr" data-k="${g.kurz}">QR</button>`:''}<button class="btn" data-act="gt-edit" data-id="${g.id}">Ändern</button></span></div>`).join('')}</div>
-      ${gtAktiv().length?`<button class="btn wide" data-act="gt-alle">Getränkekarte mit allen QR-Codes drucken</button>`:''}` : '<div class="panel empty">Noch keine Getränke angelegt.</div>'}`;
+  const row = g=>`<div class="item gtrow ${g.aktiv?'':'inaktiv'}"><span class="t"><b>${esc(g.name)}</b>${g.aktiv?'':' <span class="chip">aus</span>'}<span class="num gp">${eur(g.preis)}</span></span>
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${g.aktiv?`<button class="btn" data-act="gt-qr" data-k="${g.kurz}">QR</button>`:''}<button class="btn" data-act="gt-edit" data-id="${g.id}">Ändern</button></span></div>`;
+  $('#gtPanel').innerHTML = `<h3>Preislisten</h3>
+    <p class="muted" style="margin:0">Jedes Getränk und jedes Essen hat einen eigenen Preis und einen eigenen QR-Code. Ohne Einträge gilt der Standardpreis.</p>
+    ${ARTEN.map(([art,titel,ein])=>{ const list=S.getraenke.filter(g=>artOf(g)===art);
+      return `<div class="stack" style="gap:8px"><div class="spread"><h3 style="font-size:20px">${titel}</h3><button class="btn primary" data-act="gt-new" data-art="${art}">+ ${ein}</button></div>
+        ${list.length?`<div class="list">${list.map(row).join('')}</div>`:`<div class="panel empty">Noch nichts angelegt.</div>`}</div>`; }).join('')}
+    ${gtAktiv().length?`<button class="btn wide" data-act="gt-alle">Preisliste mit allen QR-Codes drucken</button>`:''}`;
   const now=new Date(), m0=monKey(now), m1=monKey(new Date(now.getFullYear(), now.getMonth()-1, 1));
   const sum=(id,f)=>S.zaehler.filter(z=>z.getraenk===id && f(monKey(z.monat))).reduce((a,z)=>a+z.anzahl,0);
-  const rows=list.map(g=>({g, a:sum(g.id,k=>k===m0), b:sum(g.id,k=>k===m1), c:sum(g.id,()=>true)})).filter(r=>r.c||r.g.aktiv);
   const mn=d=>d.toLocaleDateString('de-DE',{month:'long'});
-  $('#gtStat').innerHTML = `<h3>Getränke-Statistik</h3>
-    <p class="muted" style="margin:0">Nur Gesamtzahlen pro Monat. Wer welches Getränk genommen hat, wird nicht gespeichert – auf der Karte steht nur der Betrag.</p>
-    ${rows.length?`<div class="tscroll"><table class="rtable" style="min-width:0"><thead><tr><th>Getränk</th><th class="num">${mn(now)}</th><th class="num">${mn(new Date(now.getFullYear(), now.getMonth()-1, 1))}</th><th class="num">Gesamt</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr><td>${esc(r.g.name)}</td><td class="num">${r.a}</td><td class="num">${r.b}</td><td class="num"><b>${r.c}</b></td></tr>`).join('')}</tbody></table></div>`:'<span class="muted">Noch keine Zahlen.</span>'}`;
+  const tab = art => { const rows=S.getraenke.filter(g=>artOf(g)===art).map(g=>({g, a:sum(g.id,k=>k===m0), b:sum(g.id,k=>k===m1), c:sum(g.id,()=>true)})).filter(r=>r.c||r.g.aktiv);
+    return rows.length ? `<tbody><tr><th colspan="4" style="padding-top:12px">${ARTEN.find(x=>x[0]===art)[1]}</th></tr>${rows.map(r=>`<tr><td>${esc(r.g.name)}</td><td class="num">${r.a}</td><td class="num">${r.b}</td><td class="num"><b>${r.c}</b></td></tr>`).join('')}</tbody>` : ''; };
+  const body = tab('getraenk') + tab('essen');
+  $('#gtStat').innerHTML = `<h3>Statistik</h3>
+    <p class="muted" style="margin:0">Nur Gesamtzahlen pro Monat. Wer was genommen hat, wird nicht gespeichert – auf der Karte steht nur der Betrag.</p>
+    ${body?`<div class="tscroll"><table class="rtable" style="min-width:0"><thead><tr><th></th><th class="num">${mn(now)}</th><th class="num">${mn(new Date(now.getFullYear(), now.getMonth()-1, 1))}</th><th class="num">Gesamt</th></tr></thead>${body}</table></div>`:'<span class="muted">Noch keine Zahlen.</span>'}`;
 }
-function gtSheet(id){
+function gtSheet(id, artNeu){
   const g = id ? S.getraenke.find(x=>x.id===id) : null; if (id && !g) return;
-  openSheet(`${sheetHead(g?'Getränk ändern':'Neues Getränk')}
+  const art = g ? artOf(g) : (artNeu==='essen'?'essen':'getraenk'), A = ARTEN.find(x=>x[0]===art);
+  openSheet(`${sheetHead(g?A[2]+' ändern':(art==='essen'?'Neues Essen':'Neues Getränk'))}
     <form id="gtForm" class="stack" style="gap:14px">
-      <div class="field"><label class="label" for="gtName">Name</label><input id="gtName" maxlength="40" required placeholder="z. B. Cola Zero" value="${g?esc(g.name):''}" autocomplete="off"></div>
+      <div class="field"><label class="label" for="gtName">Name</label><input id="gtName" maxlength="40" required placeholder="${A[3]}" value="${g?esc(g.name):''}" autocomplete="off"></div>
       <div class="grid2"><div class="field"><label class="label" for="gtPreis">Preis (€)</label><input id="gtPreis" inputmode="decimal" class="num" required value="${g?centsIn(g.preis):centsIn(S.config.preis)}"></div>
       <div class="field"><label class="label" for="gtSort">Reihenfolge</label><input id="gtSort" inputmode="numeric" class="num" value="${g?g.sort:(S.getraenke.length+1)*10}"></div></div>
+      <div class="field"><label class="label" for="gtArt">Preisliste</label><select id="gtArt">${ARTEN.map(([k,t])=>`<option value="${k}" ${k===art?'selected':''}>${t}</option>`).join('')}</select></div>
       ${g?`<label class="switch"><span><b>Aktiv</b><br><span class="muted" style="font-size:14px">Ausgeschaltet: QR-Code bucht nicht mehr ab, Statistik bleibt</span></span><input type="checkbox" id="gtAktiv" ${g.aktiv?'checked':''}></label>`:''}
-      <button class="btn primary wide" type="submit" id="gtSave">${g?'Speichern':'Getränk anlegen'}</button>
+      <button class="btn primary wide" type="submit" id="gtSave">${g?'Speichern':'Anlegen'}</button>
     </form>
-    ${g?`<div class="panel stack"><h3>Getränk löschen</h3><span class="muted">Der QR-Code funktioniert danach nicht mehr und die Statistik dieses Getränks wird gelöscht. Abgebuchte Beträge auf den Karten bleiben. Lieber nur ausschalten, wenn es das Getränk vielleicht wieder gibt.</span><button class="btn danger" data-act="gt-del" data-id="${g.id}">Löschen</button></div>`:''}`, {kind:'gt', id});
+    ${g?`<div class="panel stack"><h3>Löschen</h3><span class="muted">Der QR-Code funktioniert danach nicht mehr und die Statistik dazu wird gelöscht. Abgebuchte Beträge auf den Karten bleiben. Lieber nur ausschalten, wenn es das vielleicht wieder gibt.</span><button class="btn danger" data-act="gt-del" data-id="${g.id}">Löschen</button></div>`:''}`, {kind:'gt', id});
   $('#gtForm').onsubmit = async ev=>{
-    ev.preventDefault(); const name=$('#gtName').value.trim(), preis=toCents($('#gtPreis').value), sort=parseInt($('#gtSort').value,10)||0;
+    ev.preventDefault(); const name=$('#gtName').value.trim(), preis=toCents($('#gtPreis').value), sort=parseInt($('#gtSort').value,10)||0, art=$('#gtArt').value==='essen'?'essen':'getraenk';
     if (!name || !(preis>0)) return toast('Name und Preis angeben.');
     if (S.getraenke.some(x=>x!==g && x.name.toLowerCase()===name.toLowerCase())) return toast(name+' gibt es schon.');
     $('#gtSave').disabled=true;
     try{
-      if (g) await q(sb.from('getraenke').update({name, preis, sort, aktiv:$('#gtAktiv').checked}).eq('id',g.id));
-      else await q(sb.from('getraenke').insert({name, preis, sort}));
+      if (g) await q(sb.from('getraenke').update({name, preis, sort, art, aktiv:$('#gtAktiv').checked}).eq('id',g.id));
+      else await q(sb.from('getraenke').insert({name, preis, sort, art}));
       closeSheet(); toast(g?'Gespeichert':name+' angelegt'); await loadAll();
     }catch(e){ fail(e); $('#gtSave').disabled=false; }
   };
@@ -1480,7 +1492,7 @@ function stornoSheet(id){
       ${grundField('stGrund')}
       <div class="row"><button class="btn danger" data-act="storno-go" data-id="${id}" data-back="${back||''}" data-kasse="${ke?ke.id:''}">Ja, löschen</button><button class="btn" data-act="${back?'card':'close'}" data-id="${back||''}">Abbrechen</button></div>`;
   } else {
-    html = `<div class="notice stack" style="gap:6px"><b>${b.anzahl>1?b.anzahl+' Getränke':'Getränk'} über ${eur(b.betrag)} stornieren?</b>${kopf}
+    html = `<div class="notice stack" style="gap:6px"><b>Abbuchung${b.anzahl>1?' ('+b.anzahl+' Stück)':''} über ${eur(b.betrag)} stornieren?</b>${kopf}
       <span>Der Betrag wird der Karte wieder gutgeschrieben. Die Abbuchung wird gelöscht.</span></div>
       ${grundField('stGrund')}
       <div class="row"><button class="btn danger" data-act="storno-go" data-id="${id}" data-back="${back||''}">Ja, stornieren</button><button class="btn" data-act="${back?'card':'close'}" data-id="${back||''}">Abbrechen</button></div>`;
@@ -1496,33 +1508,33 @@ function renderZapf(){
   const adm = S.session ? `<button class="btn link" data-act="to-admin">Zur Admin-Ansicht</button>` : `<button class="btn link" data-act="to-login">Admin-Anmeldung</button>`;
   const tail = `<div class="row" style="justify-content:center"><button class="btn link" data-act="zapf-card">Zu meiner Karte</button>${adm}</div>`;
   if (!S.holder){
-    box.innerHTML = `<h2>Getränk nehmen</h2><div class="notice stack" style="gap:8px"><b>Auf diesem Handy ist noch keine Getränkekarte gespeichert.</b>
+    box.innerHTML = `<h2>Selbstbedienung</h2><div class="notice stack" style="gap:8px"><b>Auf diesem Handy ist noch keine Getränkekarte gespeichert.</b>
       <span>Öffne einmal den persönlichen Link deiner Karte (aus WhatsApp oder E-Mail) <b>in diesem Browser</b>. Danach bucht ein Scan des QR-Codes automatisch ab.</span>
-      <span class="muted">iPhone: Hast du deine Karte als Symbol auf dem Home-Bildschirm? Dann öffne die Karte dort, tippe auf „Getränk nehmen – Code scannen“ und scanne diesen Aushang noch einmal.</span></div>
+      <span class="muted">iPhone: Hast du deine Karte als Symbol auf dem Home-Bildschirm? Dann öffne die Karte dort, tippe auf „Nehmen &amp; bezahlen – Code am Stand scannen“ und scanne diesen Aushang noch einmal.</span></div>
       ${adm}`; return;
   }
   if (!S.holderLoaded || (z.busy && !z.done)){ box.innerHTML = `<div class="panel empty">${z.busy?'Getränk wird abgebucht …':'Karte wird geladen …'}</div>`; return; }
-  if (!d){ box.innerHTML = `<h2>Getränk nehmen</h2><div class="notice">Deine gespeicherte Karte wurde nicht gefunden. Öffne deinen persönlichen Link bitte noch einmal.</div>${tail}`; return; }
+  if (!d){ box.innerHTML = `<h2>Selbstbedienung</h2><div class="notice">Deine gespeicherte Karte wurde nicht gefunden. Öffne deinen persönlichen Link bitte noch einmal.</div>${tail}`; return; }
   const who = `<div class="who"><div><div class="label">Karte</div><b style="font-size:20px">${esc(d.name)}</b></div><div class="bal"><div class="label" style="font-family:var(--f-body)">Guthaben</div>${eur(d.guthaben)}</div></div>`;
   const stueck = z.done ? Math.round(z.done.betrag/(z.done.anzahl||1)) : d.preis;
   const again = d.selbstbedienung && d.aktiv && d.freigegeben!==false && d.guthaben>=stueck
-    ? `<button class="btn primary wide go" data-act="zapf-again" ${z.busy?'disabled':''}>${z.busy?'Wird abgebucht …':'Noch '+(z.done&&z.done.getraenk?'ein '+esc(z.done.getraenk):'ein Getränk')+' (−'+eur(stueck)+')'}</button>` : '';
+    ? `<button class="btn primary wide go" data-act="zapf-again" ${z.busy?'disabled':''}>${z.busy?'Wird abgebucht …':'Noch '+(z.done&&z.done.getraenk?'einmal '+esc(z.done.getraenk):'ein Getränk')+' (−'+eur(stueck)+')'}</button>` : '';
   if (z.done){
     const r=z.done;
     const bub = Array.from({length:14},(_,i)=>`<i style="--x:${5+Math.random()*90}%;--s:${6+Math.random()*14}px;--d:${1.6+Math.random()*1.4}s;--w:${(i*0.12).toFixed(2)}s"></i>`).join('');
-    box.innerHTML = `<div class="done" role="status"><div class="bubbles" aria-hidden="true">${bub}</div><div class="ok">${OKSVG}</div><b style="font-size:20px">${r.getraenk?esc(r.getraenk)+' – Prost!':'Abgebucht – Prost!'}</b>
+    box.innerHTML = `<div class="done" role="status"><div class="bubbles" aria-hidden="true">${bub}</div><div class="ok">${OKSVG}</div><b style="font-size:20px">${r.getraenk?esc(r.getraenk)+' – '+(artOf((d.getraenke||[]).find(g=>g.name===r.getraenk))==='essen'?'Guten Appetit!':'Prost!'):'Abgebucht – Prost!'}</b>
       <span class="big neg">−${eur(r.betrag)}</span><span class="muted">${esc(d.name)} · Restguthaben ${eur(d.guthaben)}</span>
       ${(z.list||[]).length>1?`<span class="muted" style="font-size:14px">Zusammen: ${z.list.map(x=>esc(x.name)).join(', ')} · −${eur(z.list.reduce((a,x)=>a+x.betrag,0))}</span>`:''}</div>
       ${z.err?`<div class="notice">${esc(z.err)}</div>`:''}
       <span class="muted" style="text-align:center;font-size:14px">Versehentlich abgebucht? Sag an der Getränkekasse Bescheid, dort wird es storniert.</span>
-      ${again}${d.selbstbedienung && d.aktiv && d.guthaben>0 ? `<button class="btn wide" data-act="zapf-more">+ Anderes Getränk dazu – Code scannen</button>` : ''}${tail}`; return;
+      ${again}${d.selbstbedienung && d.aktiv && d.guthaben>0 ? `<button class="btn wide" data-act="zapf-more">+ Noch etwas dazu – Code scannen</button>` : ''}${tail}`; return;
   }
   const msg = z.err ? esc(z.err)
     : !d.selbstbedienung ? 'Die Selbstbedienung ist gerade ausgeschaltet. Bitte an der Kasse abbuchen lassen.'
     : !d.aktiv ? '<b>Deine Karte ist gesperrt.</b> Bitte wende dich an die Getränkekasse.'
     : d.freigegeben===false ? 'Deine Karte ist noch nicht freigeschaltet.'
     : d.guthaben < d.preis ? 'Dein Guthaben reicht für kein Getränk mehr. Lade die Karte an der Kasse auf.' : '';
-  box.innerHTML = `<h2>Getränk nehmen</h2>${who}${msg?`<div class="notice">${msg}</div>`:''}${msg && !z.err ? '' : again}${tail}`;
+  box.innerHTML = `<h2>Selbstbedienung</h2>${who}${msg?`<div class="notice">${msg}</div>`:''}${msg && !z.err ? '' : again}${tail}`;
 }
 async function zapfGo(bewusst){
   const z=S.zapfState||(S.zapfState={}); if (z.busy) return; z.busy=true; z.err=null; renderZapf();
@@ -1545,12 +1557,12 @@ async function zapfGo(bewusst){
   finally{ z.busy=false; try{ history.replaceState(null,'',BASE); }catch(e){} renderZapf(); }
 }
 function posterInfo(k){ const g = k && k!=='alle' ? gtByKurz(k) : null;
-  return g ? {title:g.name, sub:'Getränk genommen? Hier scannen!', price:eur(g.preis), url:zapfURL(g.kurz), file:'Aushang-'+g.name.replace(/[^\wäöüÄÖÜß-]+/g,'_')}
+  return g ? {title:g.name, sub:(artOf(g)==='essen'?'Essen genommen?':'Getränk genommen?')+' Hier scannen!', price:eur(g.preis), url:zapfURL(g.kurz), file:'Aushang-'+g.name.replace(/[^\wäöüÄÖÜß-]+/g,'_')}
            : {title:null, sub:null, price:eur(S.config.preis)+' pro Getränk', url:zapfURL(), file:'Aushang-Selbstbedienung'}; }
 function posterSelHTML(cur, act){
   const akt=gtAktiv(); if (!akt.length) return '';
   const b=(k,l)=>`<button data-act="${act}" data-k="${k}" aria-pressed="${(cur||'')===k}">${l}</button>`;
-  return `<div class="chips gtchips noprint" role="group" aria-label="Welcher Code">${act==='poster-sel'?b('alle','Alle Getränke (Karte)'):''}${b('','Standard · '+eur(S.config.preis))}${akt.map(g=>b(g.kurz, esc(g.name)+' · '+eur(g.preis))).join('')}</div>`;
+  return `<div class="chips gtchips noprint" role="group" aria-label="Welcher Code">${act==='poster-sel'?b('alle','Ganze Preisliste'):''}${b('','Standard · '+eur(S.config.preis))}${akt.map(g=>b(g.kurz, esc(g.name)+' · '+eur(g.preis))).join('')}</div>`;
 }
 function renderPoster(){
   if (S.posterSorte && S.posterSorte!=='alle' && !gtAktiv().some(g=>g.kurz===S.posterSorte)) S.posterSorte=null;
@@ -1559,10 +1571,11 @@ function renderPoster(){
   $('#posterPngBtn').hidden = S.posterSorte==='alle';
   const off = S.config.selbstbedienung?'':'<div class="notice noprint" style="margin-top:12px">Die Selbstbedienung ist noch ausgeschaltet. Schalte sie unter Mehr ein, bevor du den Aushang aufhängst.</div>';
   if (S.posterSorte==='alle'){
-    const akt=gtAktiv();
+    const akt=gtAktiv(), hatEssen=akt.some(g=>artOf(g)==='essen'), hatGetr=akt.some(g=>artOf(g)==='getraenk');
+    const sec = ([art,titel]) => { const l=akt.filter(g=>artOf(g)===art); return l.length?`${hatEssen&&hatGetr?`<h2 class="gsec">${titel}</h2>`:''}<div class="ggrid">${l.map(g=>`<div class="gtile"><b>${esc(g.name)}</b><span class="gp">${eur(g.preis)}</span><canvas data-zapf="${g.kurz}" aria-label="QR-Code ${esc(g.name)}"></canvas></div>`).join('')}</div>`:''; };
     $('#posterBox').innerHTML = `<div class="gkarte" id="gkarte"><div class="stripe"></div>
-      <div class="ghead"><img src="${themeOf(S.config).logo}" alt=""><div><h1>Getränkekarte</h1><span>Getränk nehmen, Code scannen – fertig. Abgebucht wird von deiner Karte.</span></div></div>
-      <div class="ggrid">${akt.map(g=>`<div class="gtile"><b>${esc(g.name)}</b><span class="gp">${eur(g.preis)}</span><canvas data-zapf="${g.kurz}" aria-label="QR-Code ${esc(g.name)}"></canvas></div>`).join('')}</div>
+      <div class="ghead"><img src="${themeOf(S.config).logo}" alt=""><div><h1>${hatEssen&&hatGetr?'Getränke & Essen':hatEssen?'Speisekarte':'Getränkekarte'}</h1><span>Nehmen, Code scannen – fertig. Abgebucht wird von deiner Karte.</span></div></div>
+      ${ARTEN.map(sec).join('')}
       <div class="stripe"></div></div>${off}`;
     $('#posterBox').querySelectorAll('canvas[data-zapf]').forEach(c=>drawZapfQR(c, 480, zapfURL(c.dataset.zapf)));
     return;
@@ -1875,7 +1888,7 @@ document.addEventListener('click', async ev=>{
     else if (a==='korb-minus'){ const k=t.dataset.k; S.korb[k]=Math.max(0,(S.korb[k]||0)-1); renderScan(); }
     else if (a==='korb-leer'){ S.korb={}; renderScan(); }
     else if (a==='gt-edit') gtSheet(t.dataset.id);
-    else if (a==='gt-new') gtSheet(null);
+    else if (a==='gt-new') gtSheet(null, t.dataset.art);
     else if (a==='gt-qr') zapfQrSheet(t.dataset.k);
     else if (a==='gt-alle'){ S.posterSorte='alle'; S.tab='aushang'; render(); scrollTo(0,0); }
     else if (a==='gt-del') gtDelete(t.dataset.id, t);

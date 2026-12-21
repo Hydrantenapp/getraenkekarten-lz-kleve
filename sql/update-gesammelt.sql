@@ -1,7 +1,7 @@
 -- ============================================================
 -- Getränkekarten LZ Kleve – gesammeltes Update
 -- Komplett in den SQL Editor einfügen und "Run" drücken. Kann mehrfach ausgeführt werden.
--- Enthält: Namen nicht ins Löschprotokoll, Getränkeliste mit eigenen Preisen und QR-Codes, mehrere Getränke auf einmal, anonyme Getränke-Statistik
+-- Enthält: Namen nicht ins Löschprotokoll, Getränkeliste mit eigenen Preisen und QR-Codes, mehrere Getränke auf einmal, Preisliste Essen, anonyme Statistik
 -- ============================================================
 
 -- ---------- 1. Löschprotokoll ohne Namen ----------
@@ -28,7 +28,7 @@ begin
 end $$;
 
 -- ---------- 2. Getränke ----------
--- ---------- Getränkeliste mit eigenem Preis und eigenem QR-Code ----------
+-- ---------- Preislisten (Getränke und Essen) mit eigenem Preis und eigenem QR-Code ----------
 create table if not exists public.getraenke (
   id uuid primary key default gen_random_uuid(),
   kurz text not null unique default upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6)),   -- steht im QR-Code
@@ -36,8 +36,10 @@ create table if not exists public.getraenke (
   preis int not null check (preis > 0),   -- Cent
   aktiv boolean not null default true,
   sort int not null default 0,
+  art text not null default 'getraenk',
   created_at timestamptz not null default now()
 );
+alter table public.getraenke add column if not exists art text not null default 'getraenk';
 
 -- Statistik: nur Monatssummen pro Getränk, ohne Bezug zu Karte oder Person
 create table if not exists public.getraenke_zaehler (
@@ -169,7 +171,7 @@ language sql stable security definer set search_path = public as $$
                           from public.buchungen b where b.karte = k.code), 0),
     'preis', c.preis, 'einheit', c.einheit, 'selbstbedienung', c.selbstbedienung,
     'logo', c.logo, 'farbe', c.farbe, 'akzent', c.akzent,
-    'getraenke', coalesce((select json_agg(json_build_object('name', g.name, 'preis', g.preis) order by g.sort, g.name)
+    'getraenke', coalesce((select json_agg(json_build_object('name', g.name, 'preis', g.preis, 'art', g.art) order by g.sort, g.name)
                            from public.getraenke g where g.aktiv), '[]'::json),
     'verlauf', coalesce((select json_agg(x) from (
         select typ, betrag, anzahl, created_at, (von = 'Selbstbedienung') as selbst from public.buchungen b
